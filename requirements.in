@@ -31,7 +31,7 @@ PyJWT==2.15.1
 # stdlib ssl exposes neither the status_request extension nor an OCSP
 # callback, so without this the stapling check cannot run at all and reports
 # "unknown" rather than guessing.
-pyOpenSSL==26.4.0
+pyOpenSSL==26.5.1
 cryptography==50.0.2
 qrcode==8.2
 # Mail test: DKIM signatures verified by the reference implementation, SPF
