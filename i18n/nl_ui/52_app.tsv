@@ -184,3 +184,50 @@ This scan is no longer available. Start it again.	Deze scan is niet meer beschik
 Too many sign-in attempts from this address. Try again in a few minutes.	Te veel aanmeldpogingen vanaf dit adres. Probeer het over een paar minuten opnieuw.
 The upload is larger than {n} MB.	Het bestand is groter dan {n} MB.
 {} points to an address on this server's own network, which DomainLens does not fetch. Not measured.	{} wijst naar een adres in het eigen netwerk van deze server; DomainLens haalt dat niet op. Niet gemeten.
+Alerts…	Meldingen…
+Which events of this monitor send a notification, and when an expiring certificate is reported	Welke gebeurtenissen van deze monitor een melding sturen, en wanneer een verlopend certificaat wordt gemeld
+As in Settings → Notifications	Zoals in Instellingen → Meldingen
+Critical only	Alleen kritiek
+High and above	Hoog en hoger
+Medium and above	Middel en hoger
+Low and above	Laag en hoger
+Every change	Elke wijziging
+Off: no notifications	Uit: geen meldingen
+Notify	Melden
+Certificate warning	Certificaatwaarschuwing
+days ahead	dagen vooraf
+An expired or expiring certificate, a removed SPF or DMARC record and a weaker DMARC policy are reported as events of their own, high or critical.	Een verlopen of bijna verlopen certificaat, een verwijderd SPF- of DMARC-record en een zwakker DMARC-beleid worden als eigen gebeurtenis gemeld, hoog of kritiek.
+Alert settings saved.	Meldingsinstellingen opgeslagen.
+notifications off	meldingen uit
+notifies from {}	meldt vanaf {}
+certificate warning {n} days ahead	certificaatwaarschuwing {n} dagen vooraf
+The certificate of {} has expired	Het certificaat van {} is verlopen
+The certificate of {} expires in {n} days	Het certificaat van {} verloopt over {n} dagen
+The DMARC record of {} was removed	Het DMARC-record van {} is verwijderd
+The DMARC policy of {} was weakened from {} to {}	Het DMARC-beleid van {} is verzwakt van {} naar {}
+The SPF record of {} was removed	Het SPF-record van {} is verwijderd
+{} (and {n} more)	{} (en nog {n})
+Which domains run the software a known, exploited vulnerability needs. Read from the newest scan of each domain; nothing is sent to the servers. Whether a server is patched cannot be seen from outside: check that on the server itself.	Welke domeinen de software draaien die een bekend, actief misbruikt lek nodig heeft. Gelezen uit de nieuwste scan per domein; er wordt niets naar de servers gestuurd. Of een server gepatcht is, is van buitenaf niet te zien: controleer dat op de server zelf.
+NemesIIS: IIS with ASP.NET Framework	NemesIIS: IIS met ASP.NET Framework
+Code execution without signing in, in one HTTP request, on IIS with ASP.NET Framework in its default configuration (Windows Server 2012 to 2025). Exploited, with public exploit code. ASP.NET Core is not affected.	Code uitvoeren zonder in te loggen, met één HTTP-verzoek, op IIS met ASP.NET Framework in de standaardinstelling (Windows Server 2012 tot en met 2025). Wordt misbruikt; er is publieke exploitcode. ASP.NET Core is niet getroffen.
+What to do:	Wat te doen:
+Install Microsoft's December 2026 .NET Framework security update and restart the server. Whether that is done can only be checked on the server itself.	Installeer de beveiligingsupdate voor .NET Framework van december 2026 en herstart de server. Of dat gebeurd is, kun je alleen op de server zelf controleren.
+Within reach	Binnen bereik
+Possibly within reach	Mogelijk binnen bereik
+Not seen	Niet gezien
+Reach	Bereik
+What the scan saw	Wat de scan zag
+Patch level	Patchniveau
+No domains have been scanned yet.	Er zijn nog geen domeinen gescand.
+A domain behind a CDN or proxy often shows neither IIS nor ASP.NET; "Not seen" is therefore not "not affected". Scan a domain again to bring its row up to date.	Een domein achter een CDN of proxy toont vaak IIS noch ASP.NET; "Niet gezien" betekent dus niet "niet getroffen". Scan een domein opnieuw om de regel bij te werken.
+No web response was measured in this scan.	In deze scan is geen webantwoord gemeten.
+{} (sent only by ASP.NET Framework)	{} (alleen verstuurd door ASP.NET Framework)
+ASP.NET_SessionId cookie (ASP.NET Framework session state)	ASP.NET_SessionId-cookie (sessiebeheer van ASP.NET Framework)
+The site answers on {} (an ASP.NET Framework page type)	De site antwoordt op {} (een paginatype van ASP.NET Framework)
+The page carries __VIEWSTATE (ASP.NET Web Forms)	De pagina bevat __VIEWSTATE (ASP.NET Web Forms)
+{} (Windows HTTP.sys)	{} (Windows HTTP.sys)
+X-Powered-By: ASP.NET (IIS sends it by default)	X-Powered-By: ASP.NET (IIS stuurt dit standaard mee)
+{} (ASP.NET Core, which is not affected)	{} (ASP.NET Core, niet getroffen)
+IIS is visible but ASP.NET Framework is not; it may be installed without showing itself.	IIS is zichtbaar, ASP.NET Framework niet; het kan geïnstalleerd zijn zonder zich te tonen.
+Neither IIS nor ASP.NET Framework shows in the response. A CDN or proxy in front can hide both.	IIS noch ASP.NET Framework is te zien in het antwoord. Een CDN of proxy ervoor kan beide verbergen.
+Microsoft	Microsoft

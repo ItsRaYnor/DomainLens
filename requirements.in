@@ -24,14 +24,14 @@ defusedxml==0.7.1
 # signature verification (saml_sp.py fails closed, but SSO stops working).
 # Pinned to the latest tested-compatible release rather than Dependabot's
 # 4.0.4 suggestion, which is still broken with cryptography 50.x.
-signxml==5.3.1
-lxml==6.1.3
+signxml==5.4.0
+lxml==6.2.1
 PyJWT==2.15.1
 # pyOpenSSL: the only way to request and observe a stapled OCSP response.
 # stdlib ssl exposes neither the status_request extension nor an OCSP
 # callback, so without this the stapling check cannot run at all and reports
 # "unknown" rather than guessing.
-pyOpenSSL==26.4.0
+pyOpenSSL==26.5.1
 cryptography==50.0.2
 qrcode==8.2
 # Mail test: DKIM signatures verified by the reference implementation, SPF

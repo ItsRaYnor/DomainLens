@@ -33,6 +33,7 @@ import cve_feed
 from flask import Flask, Response, render_template, request, jsonify, abort, redirect, url_for, session
 
 import db
+import monitor_alerts
 import recommendations
 import scan_diff
 import security_checks
@@ -2750,6 +2751,8 @@ def check_http_deep(domain):
             "length": len(body_snippet),
             "has_hubspot": "hs-scripts.com" in body_snippet.lower() or "hubspot" in body_snippet.lower(),
             "has_cloudflare_challenge": "cf-browser-verification" in body_snippet.lower(),
+            # Web Forms state field: only ASP.NET Framework writes it (exposure.py).
+            "aspnet_webforms": "__viewstate" in body_snippet.lower(),
         }
         result["cookies_present"] = bool(cookie_header)
 
@@ -3597,6 +3600,7 @@ def _serialize_monitor(monitor, latest_scan=None):
     if not monitor:
         return None
     result = dict(monitor)
+    result["alerts"] = monitor_alerts.settings(monitor)
     if monitor.get("last_scan_id"):
         record = db.get_scan(monitor["last_scan_id"])
         if record:
@@ -3789,7 +3793,12 @@ def _monitor_event_from_results(monitor, results, previous_record):
         differs = changes["changed"]
     else:
         differs = previous_hash != current_hash
-    if differs or record_transition:
+    # Named regressions (an expiring certificate, a removed DMARC record) need
+    # the earlier scan; without it nothing is claimed, as below.
+    regressed = monitor_alerts.regressions(monitor, results, previous_results) if previous_record else []
+    if regressed:
+        details["regressions"] = [summary for _, summary in regressed]
+    if differs or record_transition or regressed:
         previous_grade = (previous_results.get("tls_deep") or {}).get("grade")
         previous_blacklist = bool((previous_results.get("blacklist") or {}).get("is_listed"))
         if not previous_record:
@@ -3809,6 +3818,10 @@ def _monitor_event_from_results(monitor, results, previous_record):
         ):
             severity = "critical"
             summary = f"{monitor['target']} accepts weak/default credentials"
+        elif regressed:
+            severity, summary = regressed[0]
+            if len(regressed) > 1:
+                summary += f" (and {len(regressed) - 1} more)"
         elif previous_grade in {"A+", "A", "B"} and tls_grade in {"D", "F", "T"}:
             severity = "high"
             summary = f"{monitor['target']} TLS grade regressed from {previous_grade} to {tls_grade}"
@@ -5021,6 +5034,7 @@ _MONITORING_SUBNAV = [
     ("nav.monitoring_domains", "/monitoring/domains"),
     ("nav.monitoring_changes", "/monitoring/domains/changes"),
     ("nav.monitoring_organisation", "/monitoring/organisation"),
+    ("nav.monitoring_exposure", "/monitoring/exposure"),
 ]
 
 
@@ -7243,6 +7257,11 @@ def api_monitors_update(monitor_id):
     if time_error:
         return jsonify({"error": time_error}), 400
     updates.update(time_fields)
+    if "alerts" in data:
+        alerts, alerts_error = monitor_alerts.parse(data["alerts"], monitor_alerts.settings(monitor))
+        if alerts_error:
+            return jsonify({"error": alerts_error}), 400
+        updates["metadata"] = {**(monitor.get("metadata") or {}), "alerts": alerts}
     if "enabled" in data:
         updates["enabled"] = bool(data["enabled"])
         updates["next_scan_at"] = datetime.now(timezone.utc).isoformat() if updates["enabled"] else None
@@ -7424,6 +7443,10 @@ _tool_deps = dict(
 )
 _pgp_tools_routes.register(app, settings_store=_settings_store, **_tool_deps)
 _mail_tools_routes.register(app, check_blacklist=_late("check_blacklist"), **_tool_deps)
+
+from routes import exposure as _exposure_routes  # noqa: E402
+
+_exposure_routes.register(app, subnav=lambda: _subnav(_MONITORING_SUBNAV, "/monitoring/exposure"))
 
 # Modular route packages (health/version/updates + report exports)
 route_modules.register_routes(

@@ -749,6 +749,35 @@ def latest_scans_by_domain(domains):
     return latest
 
 
+def newest_scan_per_domain(limit=2000):
+    """The newest scan of every domain, with its results, newest first.
+
+    For overviews over the whole estate (exposure.py). `limit` caps the
+    number of domains so one page cannot load an unbounded history.
+    """
+    with _lock, _connect() as conn:
+        rows = conn.execute(
+            """
+            SELECT s.id, s.domain, s.created_at, s.data
+            FROM scans s
+            JOIN (SELECT domain, MAX(id) AS id FROM scans GROUP BY domain) newest
+              ON newest.id = s.id
+            ORDER BY s.created_at DESC
+            LIMIT ?
+            """,
+            (int(limit),),
+        ).fetchall()
+    out = []
+    for row in rows:
+        try:
+            data = json.loads(row["data"])
+        except (TypeError, ValueError):
+            data = {}
+        out.append({"domain": row["domain"], "scan_id": row["id"],
+                    "created_at": row["created_at"], "results": data})
+    return out
+
+
 def external_cache_get(kind, domain):
     """Return (payload, created_at) for a cached third-party lookup, or None.
 

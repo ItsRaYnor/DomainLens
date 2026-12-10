@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="{{ locale }}"{{ theme_attr }}>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ t('nav.monitoring_exposure') }} — {{ general.app_title or 'DomainLens' }}</title>
+    <link rel="icon" href="/static/favicon.svg?v={{ asset_token }}" type="image/svg+xml">
+    <link rel="stylesheet" href="/static/css/theme.css?v={{ asset_token }}">
+    <link rel="stylesheet" href="/static/css/style.css?v={{ asset_token }}">
+</head>
+<body>
+    {% include "partials/nav.html" %}
+    {% set p = overview.profile %}
+    {% set c = overview.counts %}
+    {% set labels = {
+        'in_scope': ('badge-fail', 'Within reach'),
+        'possible': ('badge-warn', 'Possibly within reach'),
+        'not_seen': ('badge-info', 'Not seen'),
+        'not_measured': ('badge-info', 'Not measured'),
+    } %}
+    <main id="main">
+        <section class="card">
+            <h2 data-i18n="nav.monitoring_exposure">{{ t('nav.monitoring_exposure') }}</h2>
+            <p class="ct-desc">Which domains run the software a known, exploited vulnerability needs. Read from the newest scan of each domain; nothing is sent to the servers. Whether a server is patched cannot be seen from outside: check that on the server itself.</p>
+
+            <h3>{{ p.name }}</h3>
+            <p>{{ p.summary }}</p>
+            <p><strong>What to do:</strong> {{ p.action }}</p>
+            <p class="muted">
+                {{ p.cves|join(', ') }} ·
+                <a href="{{ p.advisory_url }}" target="_blank" rel="noopener noreferrer">{{ p.advisory }}</a> ·
+                <a href="{{ p.msrc_url }}" target="_blank" rel="noopener noreferrer">Microsoft</a>
+            </p>
+
+            <p>
+                <span class="badge {{ labels.in_scope[0] }}">{{ labels.in_scope[1] }}: {{ c.in_scope }}</span>
+                <span class="badge {{ labels.possible[0] }}">{{ labels.possible[1] }}: {{ c.possible }}</span>
+                <span class="badge {{ labels.not_seen[0] }}">{{ labels.not_seen[1] }}: {{ c.not_seen }}</span>
+                <span class="badge {{ labels.not_measured[0] }}">{{ labels.not_measured[1] }}: {{ c.not_measured }}</span>
+            </p>
+
+            {% if overview.rows %}
+            <div class="table-wrap">
+                <table class="data-table stack-table">
+                    <thead><tr><th>Domain</th><th>Reach</th><th>What the scan saw</th><th>Patch level</th><th>Scanned</th></tr></thead>
+                    <tbody>
+                    {% for row in overview.rows %}
+                        <tr>
+                            <td data-label="Domain"><a href="/report/{{ row.scan_id }}">{{ row.domain }}</a></td>
+                            <td data-label="Reach"><span class="badge {{ labels[row.state][0] }}">{{ labels[row.state][1] }}</span></td>
+                            <td data-label="What the scan saw">
+                                {% for line in row.evidence %}<div>{{ line }}</div>{% endfor %}
+                            </td>
+                            <td data-label="Patch level" class="muted">Not measured</td>
+                            <td data-label="Scanned" class="nowrap">{{ (row.scanned_at or '')[:10] }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="muted">No domains have been scanned yet.</p>
+            {% endif %}
+            <p class="login-hint">A domain behind a CDN or proxy often shows neither IIS nor ASP.NET; "Not seen" is therefore not "not affected". Scan a domain again to bring its row up to date.</p>
+        </section>
+    </main>
+    <div id="errorToast" class="toast hidden"></div>
+    {% include "partials/footer.html" %}
+    <script src="/static/js/i18n.js?v={{ asset_token }}"></script>
+    <script src="/static/js/theme.js?v={{ asset_token }}"></script>
+</body>
+</html>

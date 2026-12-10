@@ -161,7 +161,7 @@ def _postpone_for_dns(db, monitor: dict, settings: dict, exc, notify_fn) -> dict
         sched["dns_retries"] = retries
         sched.setdefault("dns_unanswered_since", now.isoformat())
         meta["scheduler"] = sched
-        db.update_monitor(monitor["id"], metadata=meta,
+        db.update_monitor(monitor["id"], metadata=_with_scheduler(db, monitor["id"], meta),
                           next_scan_at=(now + timedelta(minutes=retry_minutes)).isoformat())
         return result
     since = sched.pop("dns_unanswered_since", None) or now.isoformat()
@@ -170,7 +170,8 @@ def _postpone_for_dns(db, monitor: dict, settings: dict, exc, notify_fn) -> dict
     fresh = db.get_monitor(monitor["id"]) or monitor
     following = next_run(fresh.get("schedule_minutes") or 1440, scan_time=fresh.get("scan_time"),
                          scan_tz=fresh.get("scan_tz"), now=now)
-    db.update_monitor(monitor["id"], metadata=meta, next_scan_at=following.isoformat())
+    db.update_monitor(monitor["id"], metadata=_with_scheduler(db, monitor["id"], meta),
+                      next_scan_at=following.isoformat())
     event = {
         "event_type": "dns_unanswered",
         "severity": "medium",
@@ -202,6 +203,21 @@ def _note_dns_up():
         _state["dns_error"] = None
 
 
+def _with_scheduler(db, monitor_id: int, meta: dict) -> dict:
+    """The monitor's metadata as it is now, with only the scheduler part
+    replaced.
+
+    The metadata read before a scan was written back after it, whole: a
+    change saved while the scan ran (a monitor's alert settings) was undone
+    by the scheduler without a trace.
+    """
+    fresh = getattr(db, "get_monitor", lambda _id: None)(monitor_id) or {}
+    current = fresh.get("metadata")
+    if not isinstance(current, dict):
+        current = dict(meta)
+    return {**current, "scheduler": meta.get("scheduler") or {}}
+
+
 def _record_success(db, monitor_id: int, metadata: dict):
     sched = metadata.get("scheduler") or {}
     sched["consecutive_failures"] = 0
@@ -209,7 +225,7 @@ def _record_success(db, monitor_id: int, metadata: dict):
     sched.pop("dns_retries", None)
     sched.pop("dns_unanswered_since", None)
     metadata["scheduler"] = sched
-    db.update_monitor(monitor_id, metadata=metadata)
+    db.update_monitor(monitor_id, metadata=_with_scheduler(db, monitor_id, metadata))
 
 
 def _record_failure(db, monitor: dict, settings: dict, error: str):
@@ -231,7 +247,7 @@ def _record_failure(db, monitor: dict, settings: dict, error: str):
             failures,
         )
     meta["scheduler"] = sched
-    db.update_monitor(monitor["id"], metadata=meta)
+    db.update_monitor(monitor["id"], metadata=_with_scheduler(db, monitor["id"], meta))
 
 
 def process_due_monitors(

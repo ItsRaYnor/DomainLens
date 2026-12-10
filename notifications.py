@@ -276,6 +276,14 @@ def dispatch(event, monitor, scan_id=None):
     """
     try:
         cfg = config()
+        # A monitor may be louder or quieter than the general setting, or
+        # silent (monitor_alerts.py). ServiceNow keeps its own threshold.
+        import monitor_alerts
+        own = monitor_alerts.notify_threshold(monitor)
+        if own == "off":
+            return None
+        if own:
+            cfg = {**cfg, "min_severity": own}
         if not should_notify(event, cfg):
             return None
         message = build_message(event, monitor, scan_id)

@@ -222,6 +222,17 @@ Elke regel toont wanneer, het domein, de eenheid, wat er veranderde, de oude waa
 
 Klik op een eenheid voor haar eigen pagina: de cijfers, de eenheden en domeinen eronder, haar monitors, de meest voorkomende risico's en de recente wijzigingen. Daar wijzig je ook de contactpersoon, en zet je met **Monitor security of all domains** monitors aan voor elk domein dat er nog geen heeft.
 
+### Blootstelling
+
+**Monitoring → Exposure** (Blootstelling) laat per bekend, actief misbruikt lek zien welke domeinen de software draaien die dat lek nodig heeft. Nu is dat NemesIIS (CVE-2026-142748): IIS met ASP.NET Framework. De pagina leest de nieuwste scan van elk domein en stuurt niets naar de servers.
+
+- **Within reach** (binnen bereik): het antwoord toont ASP.NET Framework, bijvoorbeeld een `X-AspNet-Version`-header, een `ASP.NET_SessionId`-cookie of een `.aspx`-pagina.
+- **Possibly within reach** (mogelijk binnen bereik): IIS is zichtbaar, ASP.NET Framework niet.
+- **Not seen** (niet gezien): geen van beide is te zien. Achter een CDN is dat niet hetzelfde als niet getroffen.
+- **Not measured** (niet gemeten): de scan heeft geen webantwoord.
+
+Of een server gepatcht is, is van buitenaf niet te zien; daarom staat het patchniveau overal op **Not measured**. Controleer de update op de server zelf.
+
 ## Rapporten
 
 ### Scangeschiedenis
@@ -275,6 +286,8 @@ Alleen voor beheerders, onder **Admin**:
 ## Meldingen
 
 DomainLens stuurt wijzigingen naar de kanalen onder **Admin → Settings → Notifications**: e-mail, Slack, Teams of een webhook, vanaf een ingestelde ernst. Meldingen over een eenheid gaan daarnaast naar de adressen van die eenheid (zie [Organisatie](#organisatie)). Met ServiceNow gekoppeld worden hoge en kritieke meldingen een incident; het nummer staat bij de melding onder **Monitor events**.
+
+Per monitor stel je met **Alerts…** een eigen drempel in (of zet je meldingen uit) en hoeveel dagen vooraf een verlopend certificaat gemeld wordt. Een verlopen of bijna verlopen certificaat, een verwijderd SPF- of DMARC-record en een zwakker DMARC-beleid komen als eigen gebeurtenis binnen, hoog of kritiek.
 
 ## Problemen oplossen
 

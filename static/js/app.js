@@ -2939,7 +2939,8 @@ function renderMonitorList(monitors) {
             : '<span class="muted">No changes yet</span>';
         row.innerHTML = `<td><div class="monitor-name">${escapeHtml(monitorDisplayName(m))}${m.enabled ? '' : ' <span class="muted">(paused)</span>'}</div>`
             + `<div class="monitor-meta">${escapeHtml(m.target)} · ${escapeHtml(monitorScheduleLabel(m))} · `
-            + `${escapeHtml(monitorScopeLabel(m.checks))} · watches ${escapeHtml(m.record_type || 'A')} record</div>`
+            + `${escapeHtml(monitorScopeLabel(m.checks))} · watches ${escapeHtml(m.record_type || 'A')} record`
+            + `${monitorAlertsLabel(m.alerts)}</div>`
             + (m.enabled && m.next_scan_at ? `<div class="monitor-meta">Next scan ${escapeHtml(formatWhen(m.next_scan_at))}</div>` : '')
             + '</td>'
             + `<td class="nowrap">${rating}</td><td>${change}</td>`
@@ -2960,6 +2961,13 @@ function renderMonitorList(monitors) {
         scheduleBtn.title = 'How often and at what time this monitor scans';
         scheduleBtn.addEventListener('click', () => toggleScheduleEditor(m, row));
         actions.appendChild(scheduleBtn);
+
+        const alertsBtn = document.createElement('button');
+        alertsBtn.className = 'btn-ghost-sm';
+        alertsBtn.textContent = 'Alerts…';
+        alertsBtn.title = 'Which events of this monitor send a notification, and when an expiring certificate is reported';
+        alertsBtn.addEventListener('click', () => toggleAlertsEditor(m, row));
+        actions.appendChild(alertsBtn);
 
         const toggleBtn = document.createElement('button');
         toggleBtn.className = 'btn-ghost-sm';
@@ -3152,6 +3160,64 @@ function toggleScheduleEditor(m, row) {
     });
     cell.appendChild(box);
     box.querySelector('.mon-sched-freq').focus();
+}
+
+const MONITOR_NOTIFY_CHOICES = [
+    ['default', 'As in Settings → Notifications'],
+    ['critical', 'Critical only'],
+    ['high', 'High and above'],
+    ['medium', 'Medium and above'],
+    ['low', 'Low and above'],
+    ['info', 'Every change'],
+    ['off', 'Off: no notifications'],
+];
+
+// Only what differs from the defaults, so an ordinary monitor stays short.
+function monitorAlertsLabel(alerts) {
+    if (!alerts) return '';
+    const parts = [];
+    if (alerts.notify === 'off') parts.push('notifications off');
+    else if (alerts.notify && alerts.notify !== 'default') parts.push(`notifies from ${alerts.notify}`);
+    if (alerts.cert_days && alerts.cert_days !== 30) parts.push(`certificate warning ${alerts.cert_days} days ahead`);
+    return parts.length ? ' · ' + escapeHtml(parts.join(' · ')) : '';
+}
+
+// How loud this monitor is. The general threshold applies to every monitor;
+// a test domain can be quieted and the main site made louder without
+// touching the others. ServiceNow keeps its own threshold.
+function toggleAlertsEditor(m, row) {
+    const cell = row.querySelector('td');
+    const open = cell.querySelector('.monitor-alerts-edit');
+    if (open) { open.remove(); return; }
+    const alerts = m.alerts || { notify: 'default', cert_days: 30 };
+    const box = document.createElement('div');
+    box.className = 'monitor-schedule-edit monitor-alerts-edit';
+    box.innerHTML = '<label>Notify <select class="mon-alert-notify" aria-label="Notifications">'
+        + MONITOR_NOTIFY_CHOICES.map(([v, label]) =>
+            `<option value="${v}"${v === alerts.notify ? ' selected' : ''}>${escapeHtml(label)}</option>`).join('')
+        + '</select></label>'
+        + `<label>Certificate warning <input type="number" class="mon-alert-cert" min="1" max="90" value="${Number(alerts.cert_days) || 30}"> days ahead</label>`
+        + '<button type="button" class="btn-primary-lite mon-alert-save">Save</button>'
+        + '<button type="button" class="btn-ghost-sm mon-alert-cancel">Cancel</button>'
+        + '<p class="login-hint">An expired or expiring certificate, a removed SPF or DMARC record and a weaker DMARC policy are reported as events of their own, high or critical.</p>';
+    box.querySelector('.mon-alert-cancel').addEventListener('click', () => box.remove());
+    box.querySelector('.mon-alert-save').addEventListener('click', async () => {
+        const body = { alerts: {
+            notify: box.querySelector('.mon-alert-notify').value,
+            cert_days: Number(box.querySelector('.mon-alert-cert').value),
+        } };
+        try {
+            const resp = await fetch('/api/monitors/' + m.id, {
+                method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+            });
+            const data = await resp.json();
+            if (!resp.ok || data.error) { showError(data.error || 'Failed to update monitor'); return; }
+            showToast('Alert settings saved.');
+            await loadMonitors();
+        } catch (e) { showError('Network error while updating monitor'); }
+    });
+    cell.appendChild(box);
+    box.querySelector('.mon-alert-notify').focus();
 }
 
 function monitorScopeLabel(checks) {
