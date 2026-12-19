@@ -9,7 +9,11 @@ its hashes, and the image refuses anything that does not match.
 """
 
 import pathlib
+import os
 import re
+import subprocess
+import sys
+import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -67,10 +71,36 @@ class LockTests(unittest.TestCase):
         docker = ROOT.joinpath("Dockerfile").read_text(encoding="utf-8")
         self.assertRegex(docker, r"apt-get update \\\s+&& apt-get upgrade -y")
 
+    def test_the_base_image_is_the_debian_release_that_still_gets_the_fixes(self):
+        # On Debian 12 the image scan showed 36 high and critical vulnerabilities
+        # (SQLite, zlib, curl) that Debian left open there; Debian 13 has 19.
+        docker = ROOT.joinpath("Dockerfile").read_text(encoding="utf-8")
+        self.assertRegex(docker, r"(?m)^FROM python:3\.12-slim-trixie\b")
+        # The lock is compiled on the interpreter the image runs.
+        self.assertIn("python:3.12-slim-trixie", self.direct)
+
+    def test_the_image_does_not_ship_the_package_installer(self):
+        # The base image's pip 25.0.1 had five known vulnerabilities, for a
+        # tool the running application never calls.
+        docker = ROOT.joinpath("Dockerfile").read_text(encoding="utf-8")
+        self.assertRegex(docker, r"-r requirements\.txt \\\s+&& pip uninstall -y [^\n]*\bpip\b")
+
     def test_updates_arrive_for_packages_base_image_and_actions(self):
         dependabot = ROOT.joinpath(".github", "dependabot.yml").read_text(encoding="utf-8")
         for ecosystem in ("pip", "docker", "github-actions"):
             self.assertIn(f"package-ecosystem: {ecosystem}", dependabot)
+
+    def test_starting_up_does_not_warn_about_dnspythons_dsa_support(self):
+        # With cryptography 51 every start logged four deprecation warnings
+        # about code in dnspython, above the lines that do mean something.
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            env = {**os.environ, "DOMAINLENS_DB": os.path.join(tmp, "t.db"),
+                   "DOMAINLENS_MONITOR_AUTORUN": "0"}
+            env.pop("PYTHONWARNINGS", None)
+            run = subprocess.run([sys.executable, "-c", "import app"], cwd=ROOT, env=env,
+                                 capture_output=True, text=True, timeout=120)
+        self.assertEqual(0, run.returncode, run.stderr)
+        self.assertNotIn("DSA is deprecated", run.stderr)
 
 
 if __name__ == "__main__":

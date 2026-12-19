@@ -128,7 +128,7 @@ The app then runs on **http://127.0.0.1:5050** and stores the SQLite database in
 
 See [docs/DOCKER_AND_UPDATES.md](docs/DOCKER_AND_UPDATES.md). In the UI: footer version chip + **Settings → Updates**.
 
-**Linux distro in the container:** Debian Bookworm (`python:3.12-slim-bookworm`).
+**Linux distro in the container:** Debian 13 (trixie), `python:3.12-slim-trixie`.
 This is the recommended choice for Synology + Portainer. Do **not use Alpine** for this app (whois/OpenSSL on musl is more fragile).
 
 Important environment variables:
@@ -306,7 +306,7 @@ Notes for Synology:
 - Healthcheck endpoint: `GET /health`
 - Need a different host port? Only change the left-hand side, e.g. `"8080:5000"`
 - The container starts as root, chowns `/data`, and then drops to user `domainlens` (UID 1000) — no `PUID`/`PGID` needed
-- The image base is Debian Bookworm slim — this works most reliably on Synology DSM / Container Manager / Portainer
+- The image base is Debian 13 (trixie) slim — this works most reliably on Synology DSM / Container Manager / Portainer
 
 #### Alternative: ready-made image via Docker Hub
 
@@ -341,7 +341,7 @@ DomainLens/
 ├── recommendations.py           # Remediation recommendations
 ├── requirements.in              # direct dependencies (edit this)
 ├── requirements.txt             # hashed lock, generated from requirements.in
-├── Dockerfile                   # Debian Bookworm slim image
+├── Dockerfile                   # Debian 13 (trixie) slim image
 ├── docker-compose.yml           # local compose stack
 ├── docker-compose.portainer.yml # Synology / Portainer stack (build on the NAS)
 ├── docker-compose.dockerhub.yml # Synology / Portainer stack (pull from Docker Hub)

@@ -1,6 +1,6 @@
-# Debian-based image (python:3.12-slim-bookworm). Prefer this over Alpine on
+# Debian-based image (python:3.12-slim-trixie). Prefer this over Alpine on
 # Synology/Portainer: better OpenSSL/whois compatibility and fewer musl issues.
-FROM python:3.12-slim-bookworm
+FROM python:3.12-slim-trixie
 
 ARG DOMAINLENS_VERSION=0.0.0-dev
 ARG DOMAINLENS_GIT_SHA=
@@ -47,8 +47,11 @@ RUN apt-get update \
 
 # The lock: every package, transitive ones included, at the version and
 # with the hashes recorded in requirements.txt (made from requirements.in).
+# pip itself goes afterwards: nothing in the running image installs packages,
+# and the copy in the base image is an old one with known vulnerabilities.
 COPY requirements.txt .
-RUN pip install --no-cache-dir --require-hashes -r requirements.txt
+RUN pip install --no-cache-dir --require-hashes -r requirements.txt \
+    && pip uninstall -y --root-user-action=ignore pip
 
 COPY . .
 

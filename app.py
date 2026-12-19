@@ -19,6 +19,15 @@ import threading
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 
+# dnspython names the DSA key types while it is imported, and cryptography 51
+# deprecated them: four warnings in the container log at every start, about a
+# signature algorithm nobody asked for. Only that message, only from there.
+warnings.filterwarnings(
+    "ignore",
+    message=r"DSA is deprecated",
+    module=r"dns\.dnssecalgs\.dsa",
+)
+
 import dns.resolver
 import dns.reversename
 import dns.dnssec
@@ -1161,11 +1170,23 @@ warnings.filterwarnings(
 )
 
 
+def _offer_everything(ctx):
+    """Let a probe connect the way an outdated client would.
+
+    By default OpenSSL refuses TLS 1.0 and 1.1 itself (SECLEVEL 2), and Python's
+    own cipher list leaves out the SHA-1 and static RSA suites. The handshake then
+    failed on this side and was reported as a version the server had switched off.
+    DEFAULT rather than ALL: suites without authentication stay out.
+    """
+    ctx.set_ciphers("DEFAULT:@SECLEVEL=0")
+
+
 def _test_protocol(domain, tls_version, port=443, timeout=5):
     try:
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         ctx.check_hostname = False
         ctx.verify_mode = ssl.CERT_NONE
+        _offer_everything(ctx)
         ctx.minimum_version = tls_version
         ctx.maximum_version = tls_version
         with ctx.wrap_socket(socket.socket(), server_hostname=domain) as s:
@@ -1187,6 +1208,7 @@ def _test_tls13(domain, port=443, timeout=5):
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         ctx.check_hostname = False
         ctx.verify_mode = ssl.CERT_NONE
+        _offer_everything(ctx)
         ctx.minimum_version = ssl.TLSVersion.TLSv1_3
         ctx.maximum_version = ssl.TLSVersion.TLSv1_3
         with ctx.wrap_socket(socket.socket(), server_hostname=domain) as s:

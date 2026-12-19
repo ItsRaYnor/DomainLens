@@ -1,6 +1,6 @@
 # Portainer stack for Synology DSM.
 #
-# Distro: Debian Bookworm (python:3.12-slim-bookworm) — recommended for Synology.
+# Distro: Debian 13 (python:3.12-slim-trixie) — recommended for Synology.
 # Do NOT use Alpine for this app (whois / OpenSSL quirks on musl).
 #
 # Deploy in Portainer (recommended):

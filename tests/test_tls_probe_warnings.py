@@ -60,6 +60,9 @@ class TlsProbeStillAsksForLegacyProtocolsTests(unittest.TestCase):
             def __setattr__(self, name, value):
                 captured[name] = value
 
+            def set_ciphers(self, ciphers):
+                pass
+
             def wrap_socket(self, *args, **kwargs):
                 raise OSError("stop here; the assignments are the point")
 

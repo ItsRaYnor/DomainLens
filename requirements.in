@@ -2,7 +2,7 @@
 # lock (requirements.txt, every package pinned with its hashes) on the
 # interpreter the image runs:
 #
-#   docker run --rm -v "$PWD:/src" -w /src python:3.12-slim-bookworm sh -c
+#   docker run --rm -v "$PWD:/src" -w /src python:3.12-slim-trixie sh -c
 #     "pip install -q pip-tools && pip-compile --generate-hashes --strip-extras
 #      --allow-unsafe -o requirements.txt requirements.in"
 #
@@ -32,7 +32,7 @@ PyJWT==2.15.1
 # callback, so without this the stapling check cannot run at all and reports
 # "unknown" rather than guessing.
 pyOpenSSL==26.5.1
-cryptography==50.0.2
+cryptography==51.0.1
 qrcode==8.2
 # Mail test: DKIM signatures verified by the reference implementation, SPF
 # evaluated by a full RFC 7208 engine (include, redirect, macros, the lookup limit).
