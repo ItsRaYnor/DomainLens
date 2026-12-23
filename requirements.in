@@ -33,7 +33,7 @@ PyJWT==2.15.1
 # "unknown" rather than guessing.
 pyOpenSSL==26.5.1
 cryptography==51.0.1
-qrcode==8.2
+qrcode==8.3.1
 # Mail test: DKIM signatures verified by the reference implementation, SPF
 # evaluated by a full RFC 7208 engine (include, redirect, macros, the lookup limit).
 dkimpy==1.1.8
