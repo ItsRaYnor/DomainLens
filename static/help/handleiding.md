@@ -30,6 +30,8 @@ Elk domein krijgt een letter op basis van de **open bevindingen** van zijn laats
 | D | drie of meer hoog, niets kritieks |
 | F | minstens één kritiek |
 
+Een domein dat niet in DNS staat, krijgt **N/A**: er is dan geen mail, web of DNS om te beoordelen. Staat er wel een open bevinding, zoals een CNAME die nergens meer heen wijst, dan telt die gewoon mee. In de grafieken en percentages doen domeinen zonder rating niet mee.
+
 Grafieken tellen A+, A en A- samen als A. De TLS-grade (A+ tot F op het tabblad SSL/TLS) is iets anders: die beschrijft alleen de TLS-instellingen.
 
 ## Snel aan de slag
@@ -276,12 +278,26 @@ De lijst opent onder de kaart waarop je klikte, met per domein de rating, de een
 
 Alleen voor beheerders, onder **Admin**:
 
-- **Settings**: algemeen (naam, taal), scan (eigen resolvers), meldingen (e-mail, Slack, Teams, webhook en de minimale ernst), de scheduler, koppelingen (ServiceNow, Rapid7, Entra ID, SCIM), API-sleutels van externe diensten en hun limieten, IP-dreigingslijsten, mailanalyse, je eigen `security.txt` en PGP-sleutel, tests van eigen infrastructuur, en **Backup** (een kopie van de database downloaden).
+- **Settings**: weergave (thema, accentkleur en huisstijl, zie [Huisstijl](#huisstijl)), algemeen (naam, taal), scan (eigen resolvers), meldingen (e-mail, Slack, Teams, webhook en de minimale ernst), de scheduler, koppelingen (ServiceNow, Rapid7, Entra ID, SCIM), API-sleutels van externe diensten en hun limieten, IP-dreigingslijsten, mailanalyse, je eigen `security.txt` en PGP-sleutel, tests van eigen infrastructuur, en **Backup** (een kopie van de database downloaden).
 - **Users**: accounts, rollen en API-tokens.
 - **Verified domains**: domeinen waarvan bewezen is dat ze van jou zijn. Alleen die worden actief getest (zwakke wachtwoorden, actieve scan).
 - **Accepted risks**: de geaccepteerde risico's, met reden, eigenaar en einddatum.
 - **Vulnerability rules**: regels voor kwetsbare softwareversies, die zonder nieuwe versie van DomainLens toe te voegen zijn. **Test** probeert een regel op geplakte headers.
 - **Audit log**: wie wat wanneer deed.
+
+### Huisstijl
+
+Onder **Admin → Settings → Appearance** (Weergave) pas je DomainLens aan je organisatie aan, voor alle gebruikers:
+
+| Instelling | Wat het verandert | Standaard |
+|---|---|---|
+| Kleur van de kopbalk | De balk bovenaan en de achtergrond van het inlogscherm | `#11233b` |
+| Kleur van de markering en het logo | De streep onder het actieve onderdeel en het vlak van het logo | `#ffd84a` |
+| Letters in het logo | Hooguit drie tekens | `DL` |
+
+De naam naast het logo is **Application title** onder **General**. De kleur van de tekst hoef je niet te kiezen: die volgt uit de achtergrond, zodat hij leesbaar blijft. Lijkt de markering te veel op de balk, dan gebruikt DomainLens de tekstkleur, want anders zie je niet welk onderdeel open is.
+
+De accentkleur is iets anders: die geldt voor knoppen en links, en gebruikers mogen hem zelf kiezen als je dat toestaat.
 
 ## Meldingen
 

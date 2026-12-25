@@ -25,6 +25,14 @@ THEMES = ("auto", "light", "dark")
 DEFAULT_THEME = "auto"
 DEFAULT_ACCENT = "#5b8def"
 
+# The house style. Repeated as --chrome and --marker in theme.css, which is what
+# a page uses when nothing was changed; a test keeps the two equal.
+DEFAULT_BAR = "#11233b"
+DEFAULT_MARKER = "#ffd84a"
+DEFAULT_INITIALS = "DL"
+# In order of preference. White or black reads at 4.5:1 or better on any colour.
+_INKS = ("#ffffff", "#11233b", "#000000")
+
 THEME_COOKIE = "dl_theme"
 ACCENT_COOKIE = "dl_accent"
 
@@ -97,6 +105,52 @@ def accent_style(value):
     return f"--accent-h:{hue};--accent-s:{saturation}%"
 
 
+def contrast(one, other):
+    """The WCAG contrast ratio of two #rrggbb colours, 1 to 21."""
+    def luminance(colour):
+        parts = [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        r, g, b = (c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in parts)
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    light, dark = sorted((luminance(one), luminance(other)), reverse=True)
+    return (light + 0.05) / (dark + 0.05)
+
+
+def _ink_on(colour):
+    """The first ink that is readable on this colour."""
+    return next(ink for ink in _INKS if contrast(ink, colour) >= 4.5)
+
+
+def brand(appearance):
+    """The bar, marker and logo letters of this installation, made safe.
+
+    An administrator picks two colours, not the text on them: that follows
+    from the contrast, so a light bar gets dark words instead of white ones
+    nobody can read. A marker that does not stand out from the bar would hide
+    which section is open; the colour of the words takes its place.
+    """
+    appearance = appearance or {}
+    bar = normalize_accent(appearance.get("brand_bar")) or DEFAULT_BAR
+    marker = normalize_accent(appearance.get("brand_marker")) or DEFAULT_MARKER
+    ink = _ink_on(bar)
+    if contrast(marker, bar) < 3:
+        marker = ink
+    initials = str(appearance.get("brand_initials") or "").strip()[:3] or DEFAULT_INITIALS
+    return {"bar": bar, "marker": marker, "ink": ink, "on_marker": _ink_on(marker),
+            "initials": initials}
+
+
+def brand_style(resolved):
+    """The `style` body for a changed house style, or "" for the default.
+
+    Every value comes out of brand(): a six-digit hex colour or one of the
+    constants above, never text somebody typed.
+    """
+    if (resolved["bar"], resolved["marker"]) == (DEFAULT_BAR, DEFAULT_MARKER):
+        return ""
+    return (f"--chrome:{resolved['bar']};--marker:{resolved['marker']};"
+            f"--on-chrome:{resolved['ink']};--on-marker:{resolved['on_marker']}")
+
+
 def resolve(*, user=None, cookies=None, defaults=None):
     """Work out the theme and accent for this request.
 
@@ -123,7 +177,7 @@ def resolve(*, user=None, cookies=None, defaults=None):
               or normalize_accent(defaults.get("accent"))
               or DEFAULT_ACCENT)
 
-    return {"theme": theme, "accent": accent}
+    return {"theme": theme, "accent": accent, "brand": brand(defaults)}
 
 
 def html_attributes(resolved):
@@ -138,7 +192,12 @@ def html_attributes(resolved):
     theme = resolved.get("theme")
     if theme in ("light", "dark"):
         out += f' data-theme="{theme}"'
-    style = accent_style(resolved.get("accent"))
-    if style and resolved.get("accent") != DEFAULT_ACCENT:
+    styles = []
+    if resolved.get("brand"):
+        styles.append(brand_style(resolved["brand"]))
+    if resolved.get("accent") != DEFAULT_ACCENT:
+        styles.append(accent_style(resolved.get("accent")))
+    style = ";".join(filter(None, styles))
+    if style:
         out += f' style="{style}"'
     return out

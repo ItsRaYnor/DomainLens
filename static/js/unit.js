@@ -2,7 +2,7 @@
 // from lookup.js.
 
 const UNIT_RATING_CLASS = r => 'history-grade mini g-'
-    + String(r || 'na').toLowerCase().replace('+', 'plus').replace('-', 'minus');
+    + String(r || 'na').toLowerCase().replace('/', '').replace('+', 'plus').replace('-', 'minus');
 const UNIT_SEV_COLOR = {
     critical: 'var(--sev-critical-badge)', high: 'var(--sev-high-badge)',
     medium: 'var(--sev-medium-badge)', low: 'var(--text-faint)',
@@ -58,7 +58,7 @@ function unitRender(d) {
           + d.children.map(u => {
               const s = u.security, r = u.registration || {};
               return `<tr><td><a href="/monitoring/organisation/${u.id}">${esc(u.name)}</a></td><td>${r.total || 0}</td>`
-                  + `<td>${s.scanned ? `${s.ratings.A + s.ratings.B} of ${s.scanned}` : '<span class="muted">&mdash;</span>'}</td>`
+                  + `<td>${s.scanned ? `${s.ratings.A + s.ratings.B} of ${s.rated}` : '<span class="muted">&mdash;</span>'}</td>`
                   + `<td>${s.critical} / ${s.high}</td><td>${s.monitors}</td><td>${r.attention || 0} / ${r.expiring || 0}</td></tr>`;
           }).join('')
         : '';

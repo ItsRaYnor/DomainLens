@@ -226,6 +226,75 @@ class StylesheetWiringTests(unittest.TestCase):
                              f"{path.name} cannot be themed")
 
 
+def _luminance(colour):
+    parts = [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    r, g, b = (c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in parts)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def _contrast(one, other):
+    light, dark = sorted((_luminance(one), _luminance(other)), reverse=True)
+    return (light + 0.05) / (dark + 0.05)
+
+
+class HouseStyleTests(unittest.TestCase):
+    """DomainLens shares its look with the SecEnablers website. What breaks silently is
+    not the look but its side effects: text that no longer stands out from a
+    changed surface, and a typeface that a page cannot load."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = _strip_comments((CSS / "theme.css").read_text(encoding="utf-8"))
+
+    def _tokens(self, pattern):
+        match = re.search(pattern, self.text)
+        body, _ = _read_block(self.text, match.end())
+        return dict(re.findall(r"(--[a-z0-9-]+)\s*:\s*(#[0-9a-f]{6});", body))
+
+    def test_text_is_readable_on_every_surface_in_both_themes(self):
+        for name, pattern in (("light", r":root\s*\{"),
+                              ("dark", r":root\[data-theme=[\"']dark[\"']\]\s*\{")):
+            tokens = self._tokens(pattern)
+            for ink in ("--text", "--text-muted", "--text-faint",
+                        "--green", "--red", "--orange"):
+                for surface in ("--bg", "--bg-card", "--bg-input", "--bg-subtle"):
+                    with self.subTest(theme=name, ink=ink, surface=surface):
+                        self.assertGreaterEqual(
+                            _contrast(tokens[ink], tokens[surface]), 4.5)
+
+    def test_the_bar_is_readable_and_the_same_in_both_themes(self):
+        light = self._tokens(r":root\s*\{")
+        dark = self._tokens(r":root\[data-theme=[\"']dark[\"']\]\s*\{")
+        for token in ("--chrome", "--marker", "--on-chrome", "--on-marker"):
+            self.assertEqual(light[token], dark[token])
+        self.assertGreaterEqual(_contrast(light["--on-chrome"], light["--chrome"]), 4.5)
+        self.assertGreaterEqual(_contrast(light["--marker"], light["--chrome"]), 4.5)
+        self.assertGreaterEqual(_contrast(light["--on-marker"], light["--marker"]), 4.5)
+
+    def test_the_defaults_in_python_and_css_are_the_same(self):
+        # A page uses the CSS value until something is changed; were they to
+        # drift, saving the settings unchanged would repaint the bar.
+        import theming
+        from settings.defaults import DEFAULTS
+        light = self._tokens(r":root\s*\{")
+        self.assertEqual((light["--chrome"], light["--marker"]),
+                         (theming.DEFAULT_BAR, theming.DEFAULT_MARKER))
+        self.assertEqual((DEFAULTS["appearance"]["brand_bar"], DEFAULTS["appearance"]["brand_marker"]),
+                         (theming.DEFAULT_BAR, theming.DEFAULT_MARKER))
+        self.assertEqual("", theming.brand_style(theming.brand(DEFAULTS["appearance"])))
+
+    def test_every_font_file_is_ours_and_present(self):
+        # The CSP allows fonts from this server only, and a missing file shows
+        # as a different typeface, not as an error.
+        urls = re.findall(r"url\([\"']?([^\"')]+)", self.text)
+        self.assertTrue(urls)
+        for url in urls:
+            self.assertTrue(url.startswith("/static/fonts/"), url)
+            self.assertTrue((ROOT / url.lstrip("/")).is_file(), f"{url} is missing")
+        self.assertTrue((ROOT / "static" / "fonts" / "OFL.txt").is_file(),
+                        "the licence has to travel with the fonts")
+
+
 class NoStrayColoursTests(unittest.TestCase):
     """Colours written into the page-specific sheets drift away from the
     palette, and cannot follow a theme switch at all."""

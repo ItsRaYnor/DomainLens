@@ -22,6 +22,31 @@
    colour is defined only inside a media query.
    =========================================================================== */
 
+/* The typeface of the SecEnablers website, served from here: the CSP allows no other
+   origin, and an installation without internet has to look the same. The
+   licence (SIL OFL) is next to the files. */
+@font-face {
+    font-family: "Atkinson Hyperlegible Next";
+    src: url("/static/fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2") format("woff2");
+    font-weight: 200 800;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: "Atkinson Hyperlegible Next";
+    src: url("/static/fonts/atkinson-hyperlegible-next-latin-wght-italic.woff2") format("woff2");
+    font-weight: 200 800;
+    font-style: italic;
+    font-display: swap;
+}
+@font-face {
+    font-family: "Atkinson Hyperlegible Mono";
+    src: url("/static/fonts/atkinson-hyperlegible-mono-latin-wght-normal.woff2") format("woff2");
+    font-weight: 200 800;
+    font-style: normal;
+    font-display: swap;
+}
+
 :root {
     color-scheme: light;
 
@@ -29,9 +54,9 @@
        lightness belongs to the theme, so only lightness changes below. Every
        accent shade is derived from these three so a custom colour reaches
        hovers, rings and glows instead of repainting one button. --- */
-    --accent-h: 220;
-    --accent-s: 85%;
-    --accent-l: 45%;
+    --accent-h: 223;
+    --accent-s: 79%;
+    --accent-l: 42%;
 
     --accent: hsl(var(--accent-h) var(--accent-s) var(--accent-l));
     --accent-hover: hsl(var(--accent-h) var(--accent-s) calc(var(--accent-l) - 9%));
@@ -42,28 +67,37 @@
     --link: var(--accent);
     --link-hover: var(--accent-hover);
 
-    /* --- Surfaces --- */
-    --bg: #f4f6fa;
-    --bg-card: #ffffff;
-    --bg-card-hover: #eef2f8;
-    --bg-input: #ffffff;
-    --bg-subtle: #e9edf4;
-    --bg-hairline: rgba(16, 20, 27, 0.035);
-    --bg-overlay: rgba(16, 20, 27, 0.45);
-    --header-from: #ffffff;
-    --header-to: #eaeff7;
+    /* --- House style, shared with the SecEnablers website: a navy bar and a yellow
+       marker, in both themes. A custom accent does not touch these, so
+       the application stays recognisable whatever colour somebody picks. An
+       administrator can change them for everyone (theming.brand). --- */
+    --chrome: #11233b;
+    --marker: #ffd84a;
+    --on-chrome: #ffffff;
+    --on-marker: #11233b;
 
-    /* --- Ink. Muted is 6.2:1 on the page background, not the 4.0:1 the old
+    /* --- Surfaces --- */
+    --bg: #ffffff;
+    --bg-card: #ffffff;
+    --bg-card-hover: #edf2f8;
+    --bg-input: #ffffff;
+    --bg-subtle: #edf2f8;
+    --bg-hairline: rgba(17, 35, 59, 0.035);
+    --bg-overlay: rgba(17, 35, 59, 0.45);
+    --header-from: var(--chrome);
+    --header-to: var(--chrome);
+
+    /* --- Ink. Muted is 6.9:1 on the page background, not the 4.0:1 the old
        dark-only palette shipped: "subdued" and "hard to read" are different
        things. --- */
-    --text: #10141b;
-    --text-muted: #566073;
-    --text-faint: #6f7a8d;
+    --text: #11233b;
+    --text-muted: #4b5c72;
+    --text-faint: #5a6b81;
     --text-on-accent: #ffffff;
 
     /* --- Lines --- */
-    --border: #d6dce6;
-    --border-hover: #aeb9c9;
+    --border: #c9d4e1;
+    --border-hover: #93a5ba;
 
     /* --- Status. The foreground of each pair clears 4.5:1 on --bg-card. --- */
     --green: #0f7a4d;
@@ -107,11 +141,11 @@
     --qr-plate: #ffffff;
 
     /* --- Shape, depth, motion --- */
-    --radius: 12px;
-    --radius-sm: 8px;
-    --radius-lg: 16px;
-    --shadow: 0 1px 2px rgba(16, 20, 27, 0.06), 0 2px 8px rgba(16, 20, 27, 0.06);
-    --shadow-lg: 0 8px 32px rgba(16, 20, 27, 0.14);
+    --radius: 4px;
+    --radius-sm: 3px;
+    --radius-lg: 6px;
+    --shadow: 0 0 0 rgba(17, 35, 59, 0);
+    --shadow-lg: 0 8px 28px rgba(17, 35, 59, 0.18);
     --transition: 0.2s ease;
 
     /* --- One control scale. The scan box is the only larger variant, and it
@@ -124,10 +158,9 @@
     --focus-ring: 0 0 0 3px var(--accent-glow);
 
     /* --- Type and rhythm --- */
-    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-                 "Helvetica Neue", Arial, sans-serif;
-    --font-mono: "SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas,
-                 "Liberation Mono", monospace;
+    --font-sans: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI",
+                 Roboto, sans-serif;
+    --font-mono: "Atkinson Hyperlegible Mono", ui-monospace, Menlo, Consolas, monospace;
     --space-1: 0.25rem;
     --space-2: 0.5rem;
     --space-3: 0.75rem;
@@ -141,25 +174,27 @@
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
         color-scheme: dark;
-        --accent-l: 66%;
+        --accent-l: 81%;
 
-        --bg: #0b0d12;
-        --bg-card: #13151c;
-        --bg-card-hover: #181b24;
-        --bg-input: #181b24;
-        --bg-subtle: #1a1e28;
+        --bg: #0b1523;
+        --bg-card: #101d30;
+        --bg-card-hover: #15263c;
+        --bg-input: #15263c;
+        --bg-subtle: #15263c;
         --bg-hairline: rgba(255, 255, 255, 0.02);
         --bg-overlay: rgba(0, 0, 0, 0.55);
-        --header-from: #0e1018;
-        --header-to: #161a28;
+        --chrome: #11233b;
+        --marker: #ffd84a;
+        --on-chrome: #ffffff;
+        --on-marker: #11233b;
 
-        --text: #e8eaf0;
-        --text-muted: #99a2b6;
-        --text-faint: #7f8899;
-        --text-on-accent: #07101f;
+        --text: #e8eef6;
+        --text-muted: #a9b8ca;
+        --text-faint: #8fa1b6;
+        --text-on-accent: #0b1523;
 
-        --border: #23272f;
-        --border-hover: #333842;
+        --border: #2c415c;
+        --border-hover: #45607f;
 
         --green: #34d399;
         --green-bg: rgba(52, 211, 153, 0.10);
@@ -188,7 +223,7 @@
         --qr-plate: #ffffff;
         --text-on-solid: #ffffff;
 
-        --shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+        --shadow: 0 0 0 rgba(0, 0, 0, 0);
         --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.35);
     }
 }
@@ -197,25 +232,27 @@
    both directions, so the toggle works on a light OS as well as a dark one. */
 :root[data-theme="dark"] {
     color-scheme: dark;
-    --accent-l: 66%;
+    --accent-l: 81%;
 
-    --bg: #0b0d12;
-    --bg-card: #13151c;
-    --bg-card-hover: #181b24;
-    --bg-input: #181b24;
-    --bg-subtle: #1a1e28;
+    --bg: #0b1523;
+    --bg-card: #101d30;
+    --bg-card-hover: #15263c;
+    --bg-input: #15263c;
+    --bg-subtle: #15263c;
     --bg-hairline: rgba(255, 255, 255, 0.02);
     --bg-overlay: rgba(0, 0, 0, 0.55);
-    --header-from: #0e1018;
-    --header-to: #161a28;
+    --chrome: #11233b;
+    --marker: #ffd84a;
+    --on-chrome: #ffffff;
+    --on-marker: #11233b;
 
-    --text: #e8eaf0;
-    --text-muted: #99a2b6;
-    --text-faint: #7f8899;
-    --text-on-accent: #07101f;
+    --text: #e8eef6;
+    --text-muted: #a9b8ca;
+    --text-faint: #8fa1b6;
+    --text-on-accent: #0b1523;
 
-    --border: #23272f;
-    --border-hover: #333842;
+    --border: #2c415c;
+    --border-hover: #45607f;
 
     --green: #34d399;
     --green-bg: rgba(52, 211, 153, 0.10);
@@ -244,8 +281,29 @@
     --qr-plate: #ffffff;
     --text-on-solid: #ffffff;
 
-    --shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    --shadow: 0 0 0 rgba(0, 0, 0, 0);
     --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.35);
+}
+
+/* ===== The bar =====
+   The same colour in both themes, so what is inside it cannot use the values
+   of the page. Everything here follows from the four tokens above, which an
+   administrator changes under Settings, Appearance. Redefined here and not in
+   style.css: that sheet holds no colours. */
+.app-header {
+    color: var(--text);
+    --text: var(--on-chrome);
+    --text-muted: color-mix(in srgb, var(--on-chrome) 82%, var(--chrome));
+    --text-on-accent: var(--on-marker);
+    --accent: var(--marker);
+    --link: var(--on-chrome);
+    --link-hover: var(--on-chrome);
+    --bg-card: transparent;
+    --bg-card-hover: color-mix(in srgb, var(--on-chrome) 12%, transparent);
+    --border: color-mix(in srgb, var(--on-chrome) 28%, transparent);
+    --orange: var(--marker);
+    --orange-bg: color-mix(in srgb, var(--marker) 10%, transparent);
+    --orange-line: color-mix(in srgb, var(--marker) 45%, transparent);
 }
 
 /* ===== Base layer ===== */
@@ -260,7 +318,7 @@ body {
     font-family: var(--font-sans);
     background-color: var(--bg);
     color: var(--text);
-    line-height: 1.65;
+    line-height: 1.6;
     min-height: 100vh;
     -webkit-font-smoothing: antialiased;
 }
@@ -465,7 +523,7 @@ hr {
         --bg-card-hover: #ffffff;
         --bg-input: #ffffff;
         --bg-subtle: #f3f4f6;
-        --bg-hairline: rgba(16, 20, 27, 0.04);
+        --bg-hairline: rgba(17, 35, 59, 0.04);
         --text: #111827;
         --text-muted: #4b5563;
         --text-faint: #6b7280;

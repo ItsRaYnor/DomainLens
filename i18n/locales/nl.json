@@ -349,7 +349,10 @@
     "appearance": {
       "theme": "Standaardthema voor nieuwe bezoekers",
       "accent": "Accentkleur",
-      "allow_user_override": "Laat elke gebruiker een eigen thema en accentkleur kiezen"
+      "allow_user_override": "Laat elke gebruiker een eigen thema en accentkleur kiezen",
+      "brand_bar": "Huisstijl: kleur van de kopbalk",
+      "brand_marker": "Huisstijl: kleur van de markering en het logo",
+      "brand_initials": "Huisstijl: letters in het logo (hooguit 3)"
     },
     "categories": {
       "general": "Algemeen",

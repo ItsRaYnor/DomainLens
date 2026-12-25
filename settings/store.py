@@ -78,6 +78,8 @@ def _validate_field(section: str, key: str, value):
         if normalized is None:
             raise ValueError(f"{section}.{key} must be a hex colour like #5b8def")
         return normalized
+    if meta.get("max_length") and len(str(value or "").strip()) > meta["max_length"]:
+        raise ValueError(f"{section}.{key} can be at most {meta['max_length']} characters")
     if meta.get("type") == "select" and meta.get("options") is not None:
         if value not in meta["options"]:
             raise ValueError(

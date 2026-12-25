@@ -40,9 +40,9 @@ a { color: var(--accent); word-break: break-all; }
 
 .logo-mark {
     width: 44px; height: 44px;
-    background: var(--accent);
-    color: var(--text-on-solid);
-    border-radius: 8px;
+    background: var(--marker);
+    color: var(--on-marker);
+    border-radius: var(--radius-sm);
     display: flex; align-items: center; justify-content: center;
     font-weight: 700; font-size: 1.15rem;
 }
@@ -54,10 +54,10 @@ a { color: var(--accent); word-break: break-all; }
 .report-meta strong { color: var(--text); }
 
 .print-toolbar {
-    display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 20px; padding: 10px; border-radius: 6px; background: var(--bg-subtle);
+    display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 20px; padding: 10px; border-radius: var(--radius-sm); background: var(--bg-subtle);
 }
 .print-toolbar button, .print-toolbar .btn-link {
-    padding: 8px 14px; border: 1px solid var(--border); border-radius: 6px;
+    padding: 8px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm);
     background: var(--bg-card); color: var(--text); font-weight: 500; cursor: pointer;
     text-decoration: none; font-size: 0.9rem; white-space: nowrap;
 }
@@ -73,7 +73,7 @@ a { color: var(--accent); word-break: break-all; }
     text-align: center;
     padding: 14px 10px;
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     background: var(--bg-subtle);
 }
 .stat-value { font-size: 1.8rem; font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; hyphens: auto; }
@@ -102,6 +102,7 @@ a { color: var(--accent); word-break: break-all; }
 .rating-c { background: var(--orange); }
 .rating-d { background: var(--grade-d); }
 .rating-f { background: var(--red); }
+.rating-na { background: var(--muted); }
 .stat-rating { border-color: var(--accent); }
 
 .sev-critical { color: var(--sev-critical); }
@@ -113,7 +114,7 @@ a { color: var(--accent); word-break: break-all; }
 .rec {
     border: 1px solid var(--border);
     border-left-width: 5px;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     padding: 14px 16px;
     margin: 12px 0;
     page-break-inside: avoid;
@@ -166,7 +167,7 @@ a { color: var(--accent); word-break: break-all; }
     text-align: center;
     background: var(--green-bg);
     border: 1px solid var(--green);
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     color: var(--green);
 }
 .no-issues h3 { color: var(--green); margin-bottom: 6px; }
@@ -211,7 +212,7 @@ table.data tr { page-break-inside: avoid; }
     table.data.stack-table tr {
         display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem;
         padding: 0.7rem 0.8rem; margin-bottom: 0.6rem;
-        border: 1px solid var(--border); border-radius: 8px; background: var(--bg-card);
+        border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-card);
     }
     table.data.stack-table th, table.data.stack-table td {
         display: block; border: 0; padding: 0; background: none; min-width: 0;
@@ -282,14 +283,14 @@ table.data tr { page-break-inside: avoid; }
 /* "Accept risk" per finding: on screen, for an admin, never on paper. */
 .btn-ghost-sm {
     display: inline-block; padding: 0.2rem 0.6rem; border: 1px solid var(--border);
-    border-radius: 6px; font-size: 0.85rem; color: var(--accent); text-decoration: none;
+    border-radius: var(--radius-sm); font-size: 0.85rem; color: var(--accent); text-decoration: none;
 }
 .btn-ghost-sm:hover { border-color: var(--accent); }
 
 .rec-accepted {
     margin: 0 0 0.5rem;
     padding: 0.35rem 0.6rem;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     background: var(--orange-bg);
     font-size: 0.88rem;
 }

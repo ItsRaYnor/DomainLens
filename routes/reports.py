@@ -25,7 +25,7 @@ def register(app, *, db, recommendations):
             counts=counts,
             # The rating the dashboard and the lists show; the TLS grade
             # beside it only ever describes TLS.
-            posture=management.posture(recs),
+            posture=management.posture(recs, record["data"]),
             app_version=app_version.get_version(),
         )
 

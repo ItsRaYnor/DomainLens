@@ -68,7 +68,13 @@ DEFAULTS = {
         # lightness is ignored — that belongs to the theme, so one colour
         # works in both.
         "accent": "#5b8def",
-        # Whether a user may override the two above for themselves.
+        # The house style of the whole installation: the bar, the marker under
+        # the current section (also behind the logo), and the letters in the
+        # logo. The name beside it is general.app_title. Not a user's choice.
+        "brand_bar": "#11233b",
+        "brand_marker": "#ffd84a",
+        "brand_initials": "DL",
+        # Whether a user may override the theme and accent for themselves.
         "allow_user_override": True,
     },
     "server": {

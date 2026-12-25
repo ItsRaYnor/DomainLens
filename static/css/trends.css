@@ -15,7 +15,7 @@
 .range-group {
     display: inline-flex;
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: var(--radius-sm);
     overflow: hidden;
 }
 
@@ -37,7 +37,7 @@
     flex: 1;
     min-width: 220px;
     padding: 0.7rem 0.85rem;
-    border-radius: 10px;
+    border-radius: var(--radius-sm);
     border: 1px solid var(--border);
     background: var(--bg-input);
     color: var(--text);
@@ -58,7 +58,7 @@
 .kpi {
     background: linear-gradient(180deg, var(--bg-subtle) 0%, var(--bg-card) 100%);
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: var(--radius);
     padding: 0.95rem 1rem;
 }
 

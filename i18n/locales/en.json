@@ -349,7 +349,10 @@
     "appearance": {
       "theme": "Default theme for new visitors",
       "accent": "Accent colour",
-      "allow_user_override": "Let each user choose their own theme and accent"
+      "allow_user_override": "Let each user choose their own theme and accent",
+      "brand_bar": "Branding: colour of the bar",
+      "brand_marker": "Branding: marker and logo colour",
+      "brand_initials": "Branding: letters in the logo (at most 3)"
     },
     "categories": {
       "general": "General",

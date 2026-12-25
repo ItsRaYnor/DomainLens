@@ -22,13 +22,14 @@ function orgDescendants(units, id) {
     return found;
 }
 
-function orgRatingBar(ratings, scanned) {
+function orgRatingBar(ratings, scanned, rated) {
     if (!scanned) return '<span class="muted">No scans in 90 days</span>';
+    if (!rated) return '<span class="muted">Not rated</span>';
     const parts = Object.entries(ratings).filter(([, n]) => n).map(([r, n]) =>
-        `<span style="width:${100 * n / scanned}%;background:${ORG_RATING_COLOR[r]}" title="${r}: ${n}"></span>`).join('');
+        `<span style="width:${100 * n / rated}%;background:${ORG_RATING_COLOR[r]}" title="${r}: ${n}"></span>`).join('');
     const inOrder = (ratings.A || 0) + (ratings.B || 0);
     return `<div class="mgmt-bar" title="A ${ratings.A}, B ${ratings.B}, C ${ratings.C}, D ${ratings.D}, F ${ratings.F}">${parts}</div>`
-        + `<div class="muted">${inOrder} of ${scanned} in order</div>`;
+        + `<div class="muted">${inOrder} of ${rated} in order</div>`;
 }
 
 function orgCount(n, cls) {
@@ -62,7 +63,7 @@ function orgRow(u) {
     return `<tr><td class="org-unit" style="padding-left:${0.6 + u.depth * 1.25}rem">${toggle}<a href="/monitoring/organisation/${u.id}"><strong>${esc(u.name)}</strong></a>`
         + (u.effective_registrar ? `<div class="muted">Registrar: ${esc(u.effective_registrar)}${u.registrar_inherited ? ' (inherited)' : ''}</div>` : '')
         + (u.contact ? `<div class="muted">Contact: ${esc(u.contact.name)}${u.contact_inherited ? ' (inherited)' : ''}</div>` : '')
-        + `</td><td>${orgRatingBar(s.ratings, s.scanned)}</td><td>${findings}</td>`
+        + `</td><td>${orgRatingBar(s.ratings, s.scanned, s.rated)}</td><td>${findings}</td>`
         + `<td>${s.monitors} <span class="muted">(${s.monitors_enabled} on)</span>`
         + (ev ? `<div class="pf-count-warn">${ev} high or critical events, 7 d</div>` : '') + '</td>'
         + `<td>${reg}</td><td class="nowrap">${links}</td></tr>`;

@@ -343,6 +343,7 @@ def _inject_theme(user, general):
     return {
         "theme": resolved["theme"],
         "accent": resolved["accent"],
+        "brand_initials": resolved["brand"]["initials"],
         # Marked safe only after theming.py has reduced it to a known theme
         # name and a six-digit hex colour; nothing else can reach it.
         "theme_attr": Markup(theming.html_attributes(resolved)),
@@ -3896,7 +3897,7 @@ def _scan_monitor(monitor, progress_cb=None):
     _attach_rapid7_findings(results, target)
     results["recommendations"] = recommendations.generate(results)
     results["recommendation_counts"] = recommendations.summarize_counts(results["recommendations"])
-    results["posture"] = management.posture(results["recommendations"])
+    results["posture"] = management.posture(results["recommendations"], results)
     results["monitor"] = {
         "id": monitor["id"],
         "name": monitor["name"],
@@ -6442,7 +6443,7 @@ def _perform_scan(domain, checks, extra_dkim_selectors, save_history=True, progr
     recs = recommendations.generate(results)
     results["recommendations"] = recs
     results["recommendation_counts"] = recommendations.summarize_counts(recs)
-    results["posture"] = management.posture(recs)
+    results["posture"] = management.posture(recs, results)
     results["remediation_plan"] = [
         {
             "priority": idx + 1,
@@ -6875,7 +6876,7 @@ def api_history_get(scan_id):
         # list itself too, so the posture and the items it counts agree and a
         # scan saved earlier also shows what each item was measured from.
         recs = recommendations.generate(record["data"])
-        record["data"]["posture"] = management.posture(recs)
+        record["data"]["posture"] = management.posture(recs, record["data"])
         record["data"]["recommendations"] = recs
         record["data"]["recommendation_counts"] = recommendations.summarize_counts(recs)
     return jsonify(record)

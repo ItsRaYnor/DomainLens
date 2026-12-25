@@ -9,6 +9,10 @@ FIELD_META = {
                   "label": "settings.appearance.theme"},
         "accent": {"type": "color", "label": "settings.appearance.accent"},
         "allow_user_override": {"type": "bool", "label": "settings.appearance.allow_user_override"},
+        "brand_bar": {"type": "color", "label": "settings.appearance.brand_bar"},
+        "brand_marker": {"type": "color", "label": "settings.appearance.brand_marker"},
+        "brand_initials": {"type": "text", "max_length": 3,
+                           "label": "settings.appearance.brand_initials"},
     },
     "general": {
         # Said where the choice is made: what follows the language (the whole

@@ -1,0 +1,12 @@
+{
+ "text": {
+  "Not rated": "Geen rating",
+  "Not rated: the domain is not in DNS, so there was nothing to measure": "Geen rating: het domein staat niet in DNS, dus er viel niets te meten"
+ },
+ "patterns": [
+  [
+   "appearance\\.brand_initials\\ can\\ be\\ at\\ most\\ (\\d[\\d.,]*)\\ characters",
+   "De letters in het logo: hooguit $1 tekens"
+  ]
+ ]
+}

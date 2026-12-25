@@ -14,9 +14,9 @@
 <body>
     <header class="report-header">
         <div class="brand">
-            <div class="logo-mark">DL</div>
+            <div class="logo-mark">{{ brand_initials }}</div>
             <div>
-                <h1>DomainLens {{ t('report.title') }}</h1>
+                <h1>{{ general.app_title or 'DomainLens' }} {{ t('report.title') }}</h1>
                 <p class="subtitle">{{ t('report.subtitle') }}</p>
             </div>
         </div>
@@ -41,7 +41,7 @@
         <h2>{{ t('report.executive_summary') }}</h2>
         <div class="summary-grid">
             <div class="stat stat-rating" title="{{ posture.text }}">
-                <div class="stat-value grade rating-{{ posture.rating|replace('+', 'plus')|replace('-', 'minus')|lower }}">{{ posture.rating }}</div>
+                <div class="stat-value grade rating-{{ posture.rating|replace('/', '')|replace('+', 'plus')|replace('-', 'minus')|lower }}">{{ posture.rating }}</div>
                 <div class="stat-label">Rating</div>
             </div>
             <div class="stat">

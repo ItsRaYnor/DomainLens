@@ -20,7 +20,7 @@
 
 /* ===== Header ===== */
 header {
-    background: linear-gradient(135deg, var(--header-from) 0%, var(--header-to) 100%);
+    background: var(--header-from);
     border-bottom: 1px solid var(--border);
     padding: 1.75rem 1rem;
 }
@@ -39,14 +39,14 @@ header {
 .logo-mark {
     width: 48px;
     height: 48px;
-    border-radius: 12px;
-    background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+    border-radius: var(--radius);
+    background: var(--marker);
     display: flex;
     align-items: center;
     justify-content: center;
     font-weight: 800;
     font-size: 1.1rem;
-    color: var(--text-on-accent);
+    color: var(--on-marker);
     letter-spacing: -0.5px;
     flex-shrink: 0;
 }
@@ -612,7 +612,7 @@ main {
 .record-box {
     background: var(--bg);
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     padding: 0.65rem 0.85rem;
     font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
     font-size: 0.8rem;
@@ -694,7 +694,7 @@ main {
 
 .cipher-stat {
     padding: 0.3rem 0.6rem;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     background: var(--bg);
     border: 1px solid var(--border);
 }
@@ -764,7 +764,7 @@ main {
     gap: 0.4rem;
     font-size: 0.82rem;
     padding: 0.4rem 0.65rem;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     background: var(--bg);
     border: 1px solid var(--border);
     transition: border-color var(--transition);
@@ -992,7 +992,7 @@ main {
     background: transparent;
     border: 1px solid var(--border);
     color: var(--text-muted);
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     cursor: pointer;
     font-size: 0.8rem;
 }
@@ -1106,7 +1106,7 @@ main {
     padding: 0.2rem 0.5rem;
     background: var(--bg);
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     color: var(--text-muted);
 }
 
@@ -1116,7 +1116,7 @@ main {
     color: var(--accent);
     background: var(--accent-glow);
     border: 1px solid var(--accent-line);
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     padding: 0.3rem 0.75rem;
     margin-top: 0.4rem;
 }
@@ -1165,7 +1165,7 @@ main {
 }
 .monitor-check-group {
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     padding: 0.4rem 0.55rem;
     margin: 0;
 }
@@ -1216,7 +1216,7 @@ main {
 .stack-form textarea {
     width: 100%;
     padding: 0.7rem 0.8rem;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     border: 1px solid var(--border);
     background: var(--bg);
     color: var(--text);
@@ -1238,7 +1238,7 @@ main {
 
 .btn-primary-lite {
     padding: 0.7rem 0.9rem;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     border: none;
     background: var(--accent);
     color: var(--text-on-accent);
@@ -1291,7 +1291,7 @@ main {
 
 .monitor-actions button {
     padding: 0.35rem 0.6rem;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     border: 1px solid var(--border);
     background: transparent;
     color: var(--text-muted);
@@ -1493,6 +1493,7 @@ main {
 }
 .settings-form > .settings-field { align-self: stretch; }
 .settings-field input[type="color"] { width: 4rem; height: var(--control-h); }
+.settings-field label.accent-row { align-items: flex-start; }
 .settings-field label {
     display: flex;
     flex-direction: column;
@@ -1577,7 +1578,7 @@ footer, .app-footer {
     border-radius: 999px;
     border: 1px solid var(--border);
     background: var(--bg-card);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-family: var(--font-mono);
     font-size: 0.72rem;
     color: var(--accent);
 }
@@ -1615,7 +1616,7 @@ footer, .app-footer {
     color: var(--text);
     text-align: left;
     padding: 0.45rem 0.65rem;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     cursor: pointer;
     font-size: 0.82rem;
 }
@@ -1647,7 +1648,7 @@ footer, .app-footer {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 0.72rem;
     padding: 0.1rem 0.4rem;
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
     border: 1px solid var(--border);
     color: var(--text-muted);
     text-decoration: none;
@@ -1728,7 +1729,7 @@ footer, .app-footer {
     display: inline-block;
     background: var(--qr-plate);
     padding: 0.75rem;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     margin: 0.5rem 0 0.75rem;
     line-height: 0;
 }
@@ -1772,10 +1773,15 @@ footer, .app-footer {
 .app-header .header-content h1 { font-size: 1.15rem; }
 .app-header .logo-mark { width: 38px; height: 38px; font-size: 0.95rem; }
 
-/* Below this the subtitle is the first thing to go, then the nav labels —
-   the icons carry the meaning at that point. */
-@media (max-width: 1180px) {
-    .app-header .subtitle { display: none; }
+/* One row, words only, like the bar of the SecEnablers website. The subtitle is in the
+   footer of every page; with it and an icon per section the bar needed two
+   rows on every desktop. The icons return in the phone menu, where they have
+   a line each. */
+.app-header .subtitle { display: none; }
+@media (min-width: 861px) {
+    .app-header .header-content { gap: .5rem .75rem; }
+    .main-nav .icon { display: none; }
+    .main-nav { gap: 0; }
 }
 .app-header .logo-row {
     text-decoration: none;
@@ -1794,10 +1800,10 @@ footer, .app-footer {
 }
 .nav-item {
     padding: .45rem .7rem;
-    border-radius: 7px;
+    border-radius: var(--radius-sm);
     text-decoration: none;
     color: inherit;
-    opacity: .72;
+    opacity: .85;
     font-size: .93rem;
     white-space: nowrap;
 }
@@ -1805,10 +1811,9 @@ footer, .app-footer {
 .nav-item.current {
     opacity: 1;
     font-weight: 600;
-    background: rgba(127, 127, 127, .16);
-    box-shadow: inset 0 -2px 0 var(--accent);
+    box-shadow: inset 0 -3px 0 var(--marker);
 }
-.nav-admin.current { box-shadow: inset 0 -2px 0 var(--accent); }
+.nav-admin.current { box-shadow: inset 0 -3px 0 var(--marker); }
 .nav-admin-label { display: none; }
 
 .subnav-wrap { border-top: 1px solid rgba(127, 127, 127, .18); }
@@ -1827,14 +1832,14 @@ footer, .app-footer {
 .subnav-item:first-child { margin-left: -.7rem; }
 .subnav-item {
     padding: .32rem .7rem;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     text-decoration: none;
     color: inherit;
-    opacity: .68;
+    opacity: .85;
     font-size: .88rem;
 }
 .subnav-item:hover { opacity: 1; background: rgba(127, 127, 127, .1); }
-.subnav-item.current { opacity: 1; font-weight: 600; background: rgba(127, 127, 127, .15); }
+.subnav-item.current { opacity: 1; font-weight: 600; box-shadow: inset 0 -3px 0 var(--marker); }
 
 
 
@@ -2021,7 +2026,7 @@ button.score-item:hover::after { color: var(--accent); }
     justify-content: center;
     padding: .4rem;
     margin-left: auto;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     cursor: pointer;
     color: inherit;
 }
@@ -2066,7 +2071,7 @@ button.score-item:hover::after { color: var(--accent); }
         justify-content: flex-start;
         padding: .7rem .8rem;
         font-size: 1rem;
-        border-radius: 8px;
+        border-radius: var(--radius-sm);
     }
     .nav-item.current { box-shadow: inset 3px 0 0 var(--accent); }
     .nav-admin.current { box-shadow: inset 3px 0 0 var(--accent); }
@@ -2416,7 +2421,7 @@ button.score-item:hover::after { color: var(--accent); }
 
 .compare-period {
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: var(--radius-sm);
     padding: .6rem .9rem .9rem;
     display: flex;
     flex-wrap: wrap;
@@ -2471,7 +2476,7 @@ button.score-item:hover::after { color: var(--accent); }
 .rec-accepted {
     margin: 0 0 0.5rem;
     padding: 0.35rem 0.6rem;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     background: var(--orange-bg);
     color: var(--text);
     font-size: 0.88rem;
@@ -2746,7 +2751,7 @@ button.score-item:hover::after { color: var(--accent); }
 .mgmt-list { list-style: none; margin: 0; padding: 0; }
 .mgmt-list li { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.45rem 0; border-bottom: 1px solid var(--border); font-size: 0.88rem; }
 .mgmt-list li:last-child { border-bottom: none; }
-.mgmt-rating { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 6px; font-weight: 700; color: var(--text-on-solid); flex: none; }
+.mgmt-rating { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: var(--radius-sm); font-weight: 700; color: var(--text-on-solid); flex: none; }
 .mgmt svg text { fill: var(--text-muted); font-size: 11px; }
 .mgmt-method li { margin: 0.3rem 0; font-size: 0.88rem; color: var(--text-muted); }
 @media (max-width: 600px) { .mgmt-bar-row { grid-template-columns: 1fr 3rem; } .mgmt-bar-row .mgmt-bar { grid-column: 1 / -1; grid-row: 2; } }
@@ -3120,10 +3125,10 @@ button.btn-danger:hover:not(:disabled) { background: var(--red); border-color: v
 .pf-menu {
     position: absolute; z-index: 1000; min-width: 14rem; max-width: min(24rem, calc(100vw - 16px));
     max-height: 60vh; overflow-y: auto; padding: 0.3rem;
-    background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow-lg);
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: var(--shadow-lg);
 }
 .pf-menu-item {
-    display: block; width: 100%; padding: 0.45rem 0.6rem; border: 0; border-radius: 6px;
+    display: block; width: 100%; padding: 0.45rem 0.6rem; border: 0; border-radius: var(--radius-sm);
     background: none; color: var(--text); font: inherit; font-size: 0.88rem; text-align: left; cursor: pointer;
 }
 .pf-menu-item:hover, .pf-menu-item:focus { background: var(--bg-card-hover); outline: none; }

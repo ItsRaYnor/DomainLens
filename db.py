@@ -412,8 +412,15 @@ def _migration_001_baseline(conn):
     """The schema as created above, as of 0.1.22: nothing more to do."""
 
 
+def _migration_002_unrated_scans(conn):
+    """Scans of a name that is not in DNS were stored as A+. Clearing every A+
+    has them worked out again when first listed; the others get it back."""
+    conn.execute("UPDATE scan_metrics SET rating = NULL WHERE rating = 'A+'")
+
+
 MIGRATIONS = (
     (1, "baseline schema as of 0.1.22", _migration_001_baseline),
+    (2, "rate scans of a name that is not in DNS again", _migration_002_unrated_scans),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -552,7 +559,7 @@ def _extract_metrics(domain, results, issues_count, grade, header_score, monitor
         recs = recommendations.generate(results)
         rec_count = recommendations.open_count(recs)
         import management
-        rating = management.rating_of(recs)
+        rating = management.rating_of(recs, results)
     except Exception:
         pass
 

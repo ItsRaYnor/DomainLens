@@ -37,6 +37,12 @@ RATING_TEXT = {
     "D": "Three or more high findings, nothing critical",
     "F": "At least one critical finding",
 }
+# No letter at all: a name that is not in DNS has no mail, web or DNS to judge.
+# "No open findings" gave it an A+, the best rating there is, for a domain of
+# which nothing was measured.
+NOT_RATED = "N/A"
+NOT_RATED_TEXT = "Not rated: the domain is not in DNS, so there was nothing to measure"
+
 # Charts count A+, A and A- together as A, so they stay readable and
 # comparable with periods rated before the finer letters existed.
 BANDS = "ABCDF"
@@ -45,8 +51,8 @@ BAND_TEXT = {"A": "A+, A or A-: nothing high or critical, at most two medium fin
 
 
 def band(letter):
-    """The chart band of a rating: A+, A and A- are A."""
-    return str(letter)[:1] if letter else None
+    """The chart band of a rating: A+, A and A- are A. No rating, no band."""
+    return str(letter)[:1] if letter and letter != NOT_RATED else None
 
 _CACHE_MAX = 5000
 # (scan id, created_at) -> summary. A stored scan never changes, but SQLite
@@ -139,16 +145,24 @@ def rating(counts):
     return "A+"
 
 
-def rating_of(recs):
+def _letter(counts, data):
+    """The rating of a scan. Findings always count, also for a name that is not
+    in DNS: a dangling CNAME is one. Without any, there is nothing to rate."""
+    if (data or {}).get("not_delegated") and not any(counts.get(s) for s in SEVERITIES):
+        return NOT_RATED
+    return rating(counts)
+
+
+def rating_of(recs, data=None):
     """The rating of a list of findings: open ones only, accepted left out."""
-    return rating(Counter(r["severity"] for r in recs or [] if not r.get("accepted")))
+    return _letter(Counter(r["severity"] for r in recs or [] if not r.get("accepted")), data)
 
 
-def posture(recs):
+def posture(recs, data=None):
     """{rating, text, counts} for a scan result or report."""
     counts = Counter(r["severity"] for r in recs or [] if not r.get("accepted"))
-    letter = rating(counts)
-    return {"rating": letter, "text": RATING_TEXT[letter],
+    letter = _letter(counts, data)
+    return {"rating": letter, "text": RATING_TEXT.get(letter, NOT_RATED_TEXT),
             "counts": {s: counts.get(s, 0) for s in SEVERITIES}}
 
 
@@ -189,7 +203,7 @@ def summarize_scan(key, data):
     summary = {
         "counts": {s: counts.get(s, 0) for s in SEVERITIES},
         "accepted": sum(1 for r in recs if r.get("accepted")),
-        "rating": rating(counts),
+        "rating": _letter(counts, data),
         "controls": controls,
         "findings": [{"severity": r["severity"], "category": r.get("category") or "Other",
                       "title": r.get("title") or ""} for r in open_recs
@@ -343,11 +357,14 @@ def dashboard(days=90, group_id=None, now=None):
     attention = sorted((d for d in domains if d["rating"] in ("F", "D", "C")),
                        key=lambda d: (rank[d["rating"]], -d["counts"]["critical"],
                                       -d["counts"]["high"], d["domain"]))[:10]
-    compared = [d for d in domains if d["previous_rating"]]
+    compared = [d for d in domains if d["rating"] in rank and d["previous_rating"] in rank]
     improved = [d for d in compared if rank[d["rating"]] > rank[d["previous_rating"]]]
     worsened = [d for d in compared if rank[d["rating"]] < rank[d["previous_rating"]]]
 
     in_order = ratings["A"] + ratings["B"]
+    # The share is of the domains that have a rating: one that is not in DNS
+    # is neither in order nor out of it.
+    rated = sum(ratings[b] for b in BANDS)
     return {
         "generated_at": now.isoformat(),
         "days": days,
@@ -356,8 +373,9 @@ def dashboard(days=90, group_id=None, now=None):
         "band_text": BAND_TEXT,
         "kpis": {
             "domains": len(domains),
+            "rated": rated,
             "in_order": in_order,
-            "in_order_pct": round(100 * in_order / len(domains)) if domains else None,
+            "in_order_pct": round(100 * in_order / rated) if rated else None,
             "critical": totals["critical"], "high": totals["high"],
             "accepted": sum(d["accepted"] for d in domains),
             "improved": len(improved), "worsened": len(worsened), "compared": len(compared),
@@ -443,7 +461,8 @@ def drill(kind, value=None, *, severity=None, state=None, days=90, group_id=None
                 continue
         rows.append(row)
 
-    rank = {r: i for i, r in enumerate(RATINGS)}
+    # Worst first; without a rating last.
+    rank = {NOT_RATED: -1, **{r: i for i, r in enumerate(RATINGS)}}
     if kind == "control":
         order = {st: i for i, st in enumerate(_CONTROL_STATES)}
         rows.sort(key=lambda r: (order.get(r["state"], 9), r["domain"]))
@@ -514,7 +533,7 @@ def organisation(days=90, now=None):
         return seen or [None]
 
     def blank():
-        return {"scanned": 0, "ratings": {r: 0 for r in BANDS}, "critical": 0, "high": 0,
+        return {"scanned": 0, "rated": 0, "ratings": {r: 0 for r in BANDS}, "critical": 0, "high": 0,
                 "monitors": 0, "monitors_enabled": 0,
                 "events": {s: 0 for s in ("critical", "high", "medium", "low", "info")}}
 
@@ -530,7 +549,9 @@ def organisation(days=90, now=None):
         for unit in chain(host):
             bucket = security[unit]
             bucket["scanned"] += 1
-            bucket["ratings"][band(s["rating"])] += 1
+            if band(s["rating"]):
+                bucket["rated"] += 1
+                bucket["ratings"][band(s["rating"])] += 1
             bucket["critical"] += s["counts"]["critical"]
             bucket["high"] += s["counts"]["high"]
 
