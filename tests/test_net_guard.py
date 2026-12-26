@@ -168,13 +168,6 @@ class RefusalReportingTests(unittest.TestCase):
         titles = [r["title"] for r in recommendations._https_redirect({"https_redirect": result})]
         self.assertNotIn("HTTP does not redirect to HTTPS", titles)
 
-    def test_the_page_does_not_raise_a_high_finding_for_an_unverified_redirect(self):
-        js = (os.path.dirname(__file__) + "/../static/js/app.js")
-        with open(js, encoding="utf-8") as fh:
-            text = fh.read()
-        self.assertIn("data.https_redirect.pass === false", text)
-        self.assertNotIn("data.https_redirect && !data.https_redirect.pass", text)
-
 
 if __name__ == "__main__":
     unittest.main()

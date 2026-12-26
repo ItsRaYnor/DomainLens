@@ -1142,7 +1142,10 @@ function renderSsl(data) {
         el.innerHTML = html;
         return;
     }
-    const expCls = data.expired ? 'status-fail' : (data.days_until_expiry < 30 ? 'status-warn' : 'status-pass');
+    const lifetime = (Date.parse(data.not_after) - Date.parse(data.not_before)) / 86400000;
+    // As recommendations.py: a quarter of the lifetime, 30 days at most.
+    const due = lifetime ? Math.min(30, Math.max(1, Math.floor(lifetime / 4))) : 30;
+    const expCls = data.expired ? 'status-fail' : (data.days_until_expiry < due ? 'status-warn' : 'status-pass');
     const expText = data.expired ? 'EXPIRED' : `${data.days_until_expiry} days remaining`;
 
     let html = `<p class="status ${expCls}">${escapeHtml(expText)}</p>`;
@@ -1196,7 +1199,8 @@ function renderTlsDeep(data, ncsc) {
         const supported = p.supported;
         const isOld = deprecated.includes(pname);
         let cls, statusText;
-        if (supported && isOld) { cls = 'proto-warn'; statusText = 'Enabled (deprecated)'; }
+        if (supported === null) { cls = 'proto-warn'; statusText = 'Not measured'; }
+        else if (supported && isOld) { cls = 'proto-warn'; statusText = 'Enabled (deprecated)'; }
         else if (supported) { cls = 'proto-pass'; statusText = 'Enabled'; }
         else if (!supported && isOld) { cls = 'proto-good-disabled'; statusText = 'Disabled'; }
         else { cls = 'proto-fail'; statusText = 'Not supported'; }
@@ -1212,7 +1216,11 @@ function renderTlsDeep(data, ncsc) {
     protoEl.innerHTML = protoHtml;
 
     let fHtml = '<table class="data-table">';
-    fHtml += `<tr><th>OCSP Stapling</th><td><span class="status ${data.ocsp_stapling ? 'status-pass' : 'status-fail'}">${data.ocsp_stapling ? 'Enabled' : 'Not enabled'}</span></td></tr>`;
+    const noResponder = data.certificate?.success && Array.isArray(data.certificate.ocsp_uris) && !data.certificate.ocsp_uris.length;
+    const [ocspClass, ocspText] = data.ocsp_stapling ? ['pass', 'Enabled']
+        : noResponder ? ['pass', 'Not applicable: the certificate names no responder']
+        : data.ocsp_stapling === false ? ['fail', 'Not enabled'] : ['warn', 'Not measured'];
+    fHtml += `<tr><th>OCSP Stapling</th><td><span class="status status-${ocspClass}">${escapeHtml(ocspText)}</span></td></tr>`;
     // null: the handshake did not happen, so it was not measured -- not "safe".
     const compression = data.tls_compression === true
         ? '<span class="status status-fail">Enabled (CRIME vulnerable!)</span>'
@@ -2033,195 +2041,6 @@ function defaultRetest(category, title, domain) {
     return `Re-run a full DomainLens scan for \`${target}\` and confirm this advies item is gone.`;
 }
 
-function generateRecommendations(data) {
-    const recs = [];
-    const domain = data.domain;
-    const add = (severity, category, title, problem, fix, reference, retest) => {
-        const r = {
-            severity,
-            category,
-            title,
-            problem,
-            fix,
-            retest: retest || defaultRetest(category, title, domain),
-        };
-        if (reference) r.reference = reference;
-        recs.push(r);
-    };
-
-    if (data.dnssec && !data.dnssec.signed) {
-        add('medium', 'DNS', 'DNSSEC not configured',
-            'DNSSEC is not fully set up. Responses cannot be cryptographically verified.',
-            'Enable DNSSEC at your DNS provider. Publish a DS record at the registrar.');
-    }
-
-    if (data.spf && !data.spf.found) {
-        add('high', 'Email', 'SPF record missing',
-            'Anyone can spoof mail from this domain.',
-            'Publish a TXT record: v=spf1 include:_spf.yourprovider.com -all');
-    } else if (data.spf && data.spf.found && !data.spf.strict) {
-        add('medium', 'Email', 'SPF is not strict',
-            'SPF ends with ~all or ?all, so spoofed mail may still be accepted.',
-            'After verifying sending sources, tighten to -all.');
-    }
-
-    if (data.dmarc && !data.dmarc.found) {
-        add('high', 'Email', 'DMARC missing',
-            'No DMARC policy is published.',
-            'Publish _dmarc TXT: v=DMARC1; p=none; rua=mailto:dmarc@yourdomain; then move to quarantine/reject.');
-    } else if (data.dmarc && data.dmarc.policy === 'none') {
-        add('medium', 'Email', 'DMARC policy is p=none',
-            'DMARC is only in monitor mode; spoofed mail is not blocked.',
-            'After reviewing aggregate reports, change to p=quarantine or p=reject.');
-    }
-
-    if (data.dkim && !data.dkim.found) {
-        add('medium', 'Email', 'No DKIM selectors detected',
-            'Mail from this domain may not be DKIM-signed.',
-            'Enable DKIM at your mail provider and publish the public key as <selector>._domainkey.');
-    }
-
-    if (data.mta_sts && !data.mta_sts.found) {
-        add('low', 'Email', 'MTA-STS not configured',
-            'Inbound mail may be delivered over insecure TLS.',
-            'Publish _mta-sts TXT and host the policy at https://mta-sts.yourdomain/.well-known/mta-sts.txt.');
-    }
-
-    if (data.tlsrpt && !data.tlsrpt.found) {
-        add('low', 'Email', 'TLS-RPT not configured',
-            'No reporting of TLS failures on inbound mail.',
-            'Publish _smtp._tls TXT: v=TLSRPTv1; rua=mailto:tls-reports@yourdomain.');
-    }
-
-    if (data.tls_deep && data.tls_deep.success) {
-        const tls = data.tls_deep;
-        if (['D','F','T'].includes(tls.grade)) {
-            add('critical', 'TLS', 'Poor TLS grade (' + tls.grade + ')',
-                'Connections are exposed to known attacks.',
-                'Disable obsolete protocols, remove weak ciphers, install a trusted certificate, enable HSTS.',
-                'https://ssl-config.mozilla.org/');
-        }
-        const protos = {};
-        (tls.protocols || []).forEach(p => { protos[p.name] = p.supported; });
-        if (protos['TLS 1.0']) add('high', 'TLS', 'TLS 1.0 enabled', 'TLS 1.0 is deprecated and vulnerable to BEAST.', 'Disable TLS 1.0 in the web server config.');
-        if (protos['TLS 1.1']) add('high', 'TLS', 'TLS 1.1 enabled', 'TLS 1.1 is deprecated (RFC 8996).', 'Require TLS 1.2 as a minimum.');
-        if (!protos['TLS 1.3']) add('low', 'TLS', 'TLS 1.3 not available', 'Missing performance and security benefits of TLS 1.3.', 'Upgrade OpenSSL and enable TLS 1.3.');
-
-        const cs = tls.cipher_summary || {};
-        if ((cs.weak||0) + (cs.insecure||0) > 0) {
-            add('high', 'TLS', 'Weak ciphers accepted',
-                (cs.weak||0) + ' weak and ' + (cs.insecure||0) + ' insecure cipher suites are accepted.',
-                'Restrict to modern AEAD suites (ECDHE-*-GCM, CHACHA20).',
-                'https://ssl-config.mozilla.org/');
-        }
-        if (cs.total > 0 && cs.forward_secrecy < cs.total) {
-            add('medium', 'TLS', 'Forward secrecy not universal',
-                'Some cipher suites lack forward secrecy.',
-                'Only allow ECDHE/DHE cipher suites.');
-        }
-        if (tls.tls_compression) {
-            add('high', 'TLS', 'TLS compression enabled (CRIME)',
-                'Server vulnerable to the CRIME attack.',
-                'Disable TLS compression.');
-        }
-        if (!tls.ocsp_stapling) {
-            add('low', 'TLS', 'OCSP stapling disabled',
-                'Clients may query the CA directly (slower, privacy leak).',
-                'Enable OCSP stapling in your web server.');
-        }
-        const hsts = tls.hsts || {};
-        if (!hsts.enabled) {
-            add('medium', 'TLS', 'HSTS missing',
-                'First-visit downgrade attacks are possible.',
-                'Return Strict-Transport-Security: max-age=31536000; includeSubDomains; preload.',
-                'https://hstspreload.org/');
-        }
-        const cert = tls.certificate || {};
-        if (cert.expired) {
-            add('critical', 'Certificate', 'Certificate expired',
-                'Browsers block access.',
-                'Renew immediately and automate with ACME.');
-        } else if (cert.days_until_expiry !== undefined && cert.days_until_expiry < 30) {
-            add('high', 'Certificate', 'Certificate expires soon',
-                'Certificate expires in ' + cert.days_until_expiry + ' days.',
-                'Renew now and automate renewals.');
-        }
-        if (cert.self_signed) {
-            add('high', 'Certificate', 'Self-signed certificate',
-                'Browsers show warnings.',
-                'Use a trusted CA (e.g. Let\'s Encrypt).');
-        }
-    }
-
-    // Only a measured "no": an unverified redirect (pass null) is not a defect.
-    if (data.https_redirect && data.https_redirect.pass === false) {
-        add('high', 'Web', 'HTTP does not redirect to HTTPS',
-            'Plain HTTP exposes users to MITM.',
-            'Force a 301 redirect from HTTP to HTTPS.');
-    }
-
-    if (data.http_headers && data.http_headers.success) {
-        const missing = data.http_headers.headers_missing || [];
-        if (missing.length > 0) {
-            const sev = missing.length >= 4 ? 'medium' : 'low';
-            add(sev, 'Web', missing.length + ' security header(s) missing',
-                'Recommended HTTP security headers are not set.',
-                'Add: ' + missing.join(', '),
-                'https://owasp.org/www-project-secure-headers/');
-        }
-    }
-
-    if (data.ipv6 && !data.ipv6.has_ipv6) {
-        add('low', 'Network', 'No IPv6 (AAAA) record',
-            'IPv6-only clients cannot reach the domain.',
-            'Publish AAAA records for your web server.');
-    }
-
-    if (data.blacklist && data.blacklist.is_listed) {
-        add('critical', 'Network', 'IP listed on DNSBL',
-            'Listed on: ' + (data.blacklist.listed || []).join(', '),
-            'Investigate the cause and request delisting after remediation.');
-    }
-
-    if (data.osint && data.osint.summary) {
-        if (data.osint.summary.listed_in_threat_feeds) {
-            add('critical', 'OSINT', 'Domain appears in open threat feeds',
-                'ThreatFox / URLhaus / OTX returned indicators for this domain.',
-                'Investigate compromise or abuse, then clean up and request delisting.');
-        }
-        if ((data.osint.summary.subdomain_count || 0) >= 25) {
-            add('medium', 'OSINT', 'Large Certificate Transparency footprint',
-                data.osint.summary.subdomain_count + ' related hostnames found in CT logs.',
-                'Inventory and retire unused hostnames to reduce attack surface.');
-        }
-    }
-
-    const risky = {21:'FTP unencrypted', 23:'Telnet unencrypted', 3306:'MySQL public', 3389:'RDP exposed', 5432:'PostgreSQL public'};
-    if (data.ports && data.ports.open) {
-        data.ports.open.forEach(p => {
-            if (risky[p.port]) {
-                add('high', 'Network', 'Risky port ' + p.port + '/' + p.service + ' open',
-                    risky[p.port],
-                    'Close the port on the public interface or restrict via firewall/VPN.');
-            }
-        });
-    }
-
-    // Security audit findings (from the backend) fold straight into the list
-    if (data.security && data.security.findings) {
-        data.security.findings.forEach(f => {
-            let problem = f.detail || '';
-            if (f.evidence) problem += ' (Evidence: ' + f.evidence + ')';
-            add(f.severity || 'info', f.category || 'Security',
-                f.title || 'Security finding', problem,
-                f.fix || 'Review and remediate this finding.');
-        });
-    }
-
-    recs.sort((a,b) => SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity));
-    return recs;
-}
-
 // The advice as listed, and the scan it came from: the plan above the list,
 // the cards in the tabs and the raw output all point into it.
 let adviceRecs = [];
@@ -2229,9 +2048,10 @@ let adviceData = null;
 
 function renderRecommendations(data) {
     const el = $('recommendationsContent');
-    const recs = Array.isArray(data.recommendations) && data.recommendations.length
-        ? data.recommendations
-        : generateRecommendations(data);
+    // Only what the server concluded. An empty list means nothing was found: the
+    // browser then made up its own advice from older rules, so a domain with
+    // everything in order was the one shown findings it did not have.
+    const recs = Array.isArray(data.recommendations) ? data.recommendations : [];
     adviceRecs = recs;
     adviceData = data;
     const badge = $('recBadge');

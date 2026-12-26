@@ -81,9 +81,10 @@ def _classify_protocol(name: str, supported: bool) -> dict:
     level = mapping.get(name, LEVEL_INSUFFICIENT if supported else LEVEL_GOOD)
     return {
         "name": name,
-        "supported": bool(supported),
+        # None stays None: that attempt got no answer.
+        "supported": None if supported is None else bool(supported),
         "level": level if supported else None,
-        "label": _LEVEL_LABEL.get(level) if supported else "Disabled",
+        "label": _LEVEL_LABEL.get(level) if supported else "Not measured" if supported is None else "Disabled",
     }
 
 
@@ -341,7 +342,7 @@ def assess(tls_deep: Optional[dict] = None, *, cert_key_bits: Optional[int] = No
                 ))
 
     proto_map = {p["name"]: p.get("supported") for p in protocol_rows}
-    if not proto_map.get("TLS 1.3"):
+    if proto_map.get("TLS 1.3", False) is False:
         findings.append(_finding(
             "proto-missing-tls13",
             "low",
@@ -351,10 +352,10 @@ def assess(tls_deep: Optional[dict] = None, *, cert_key_bits: Optional[int] = No
             "Enable TLS 1.3 alongside TLS 1.2 in the server TLS stack.",
         ))
         overall_parts.append(LEVEL_SUFFICIENT)
-    else:
+    elif proto_map.get("TLS 1.3"):
         overall_parts.append(LEVEL_GOOD)
 
-    if not proto_map.get("TLS 1.2") and not proto_map.get("TLS 1.3"):
+    if proto_map.get("TLS 1.2", False) is False and proto_map.get("TLS 1.3", False) is False:
         findings.append(_finding(
             "proto-no-modern",
             "high",

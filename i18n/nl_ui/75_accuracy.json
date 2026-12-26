@@ -20,7 +20,8 @@
   "The policy file can be fetched, but lacks a line it must have. Senders ignore it, as if there is no MTA-STS.": "Het beleidsbestand is op te halen, maar mist een verplichte regel. Afzenders negeren het, alsof er geen MTA-STS is.",
   "The file needs four things: `version: STSv1`, `mode: enforce`, an `mx:` line per mail server, and `max_age:` in seconds.": "Het bestand heeft vier dingen nodig: `version: STSv1`, `mode: enforce`, een `mx:`-regel per mailserver, en `max_age:` in seconden.",
   "Injected markup can carry its own script in a data: address, so the policy stops no cross-site scripting. Remove data: here; images can keep it.": "Geïnjecteerde opmaak kan zijn eigen script meenemen in een data:-adres, dus het beleid houdt geen cross-site scripting tegen. Haal data: hier weg; bij afbeeldingen mag het blijven.",
-  "The OVH endpoint must be one of OVHcloud's own, such as https://eu.api.ovh.com/1.0": "Het OVH-endpoint moet er een van OVHcloud zelf zijn, zoals https://eu.api.ovh.com/1.0"
+  "The OVH endpoint must be one of OVHcloud's own, such as https://eu.api.ovh.com/1.0": "Het OVH-endpoint moet er een van OVHcloud zelf zijn, zoals https://eu.api.ovh.com/1.0",
+  "Not applicable: the certificate names no responder": "Niet van toepassing: het certificaat noemt geen responder"
  },
  "patterns": [
   [
@@ -38,6 +39,10 @@
   [
    "(.+?)\\ redirects\\ to\\ (.+?),\\ which\\ is\\ not\\ verified\\ as\\ yours,\\ so\\ no\\ attack\\ probes\\ were\\ sent\\.",
    "$1 verwijst door naar $2, en dat is niet geverifieerd als van jou. Daarom zijn er geen testaanvallen verstuurd."
+  ],
+  [
+   "(.+?):\\ not\\ measured",
+   "$1: niet gemeten"
   ]
  ]
 }

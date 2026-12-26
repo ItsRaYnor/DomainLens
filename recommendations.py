@@ -452,6 +452,22 @@ def _tlsrpt(results):
     return out
 
 
+def _renewal_due(cert):
+    """From how many days before the end a certificate should have been renewed.
+
+    A fixed 30 days fitted certificates of a year. One that lives 45 days and
+    is renewed on time spent much of its life under "expires soon", and one of
+    six days all of it. A quarter of the lifetime left, 30 days at most, is
+    later than any ACME client renews.
+    """
+    from datetime import datetime
+    try:
+        start, end = (datetime.fromisoformat(cert[k]) for k in ("not_before", "not_after"))
+        return min(30, max(1, (end - start).days // 4))
+    except (KeyError, TypeError, ValueError):
+        return 30
+
+
 def _tls(results):
     out = []
     tls = results.get("tls_deep")
@@ -495,7 +511,8 @@ def _tls(results):
             "TLS 1.1 is deprecated (RFC 8996). Browsers have removed support.",
             "Disable TLS 1.1 and require TLS 1.2 as a minimum.",
         ))
-    if not protocols.get("TLS 1.3"):
+    # None: no answer to that attempt, so nothing is known.
+    if protocols.get("TLS 1.3", False) is False:
         out.append(_r(
             SEVERITY_LOW, "TLS", "TLS 1.3 not available",
             "TLS 1.3 is not offered. You miss performance and security improvements (0-RTT, cleaner handshake).",
@@ -651,7 +668,7 @@ def _tls(results):
             "The TLS certificate has expired. Browsers block access.",
             "Renew the certificate immediately. Automate renewal with ACME (Let's Encrypt + certbot / acme.sh).",
         ))
-    elif cert.get("days_until_expiry") is not None and cert["days_until_expiry"] < 30:
+    elif cert.get("days_until_expiry") is not None and cert["days_until_expiry"] < _renewal_due(cert):
         out.append(_r(
             SEVERITY_HIGH, "Certificate", "Certificate expires soon",
             f"Certificate expires in {cert['days_until_expiry']} days.",

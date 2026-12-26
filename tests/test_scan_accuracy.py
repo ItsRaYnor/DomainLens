@@ -126,3 +126,68 @@ class NamesTests(EnterpriseAppTestCase):
         with mock.patch.object(security_checks, "_fetch_crtsh", return_value=(rows, None, {})):
             names = security_checks.enumerate_subdomains("example.com")[0]
         self.assertEqual({"example.com", "shop.example.com"}, set(names))
+
+
+class TlsMeasurementTests(EnterpriseAppTestCase):
+    def test_no_answer_is_not_a_refusal(self):
+        # A timeout was reported as "TLS 1.3 not available".
+        import ssl
+        import ncsc_tls
+        judge = self.app_module._not_negotiated
+        self.assertIs(False, judge(ssl.SSLError("alert protocol version"))["supported"])
+        self.assertIs(False, judge(ConnectionResetError())["supported"])
+        self.assertIsNone(judge(TimeoutError())["supported"])
+        tls = {"success": True, "grade": "A", "ciphers": [], "protocols": [
+            {"name": "TLS 1.2", "supported": True}, {"name": "TLS 1.3", "supported": None}]}
+        self.assertNotIn("TLS 1.3 not available", _titles({"tls_deep": tls}))
+        self.assertNotIn("proto-missing-tls13", [f["id"] for f in ncsc_tls.assess(tls)["findings"]])
+
+    def _grade(self, **changes):
+        given = {"protocols": [{"name": "TLS 1.2", "supported": True}, {"name": "TLS 1.3", "supported": True}],
+                 "ciphers": [{"strength": "strong", "forward_secrecy": True}],
+                 "cert": {"success": True, "ocsp_uris": []}, "has_ocsp": False, "has_compression": False,
+                 "has_hsts": True, **changes}
+        return self.app_module._calculate_tls_grade(**given)
+
+    def test_a_certificate_without_a_responder_has_nothing_to_staple(self):
+        self.assertEqual(("A+", []), self._grade())
+        self.assertIn("No OCSP stapling", self._grade(cert={"success": True, "ocsp_uris": ["http://o.example"]})[1])
+
+    def _hsts(self, *steps):
+        answers = [mock.Mock(url=url, status_code=status, headers=headers) for url, status, headers in steps]
+        answers[-1].history = answers[:-1]
+        for answer in answers[:-1]:
+            answer.history = []
+
+        def request(url, allow_redirects=False, **_):
+            return answers[-1] if allow_redirects else answers[0]
+
+        with mock.patch.object(self.app_module, "_http_request", side_effect=request):
+            return self.app_module._probe_hsts("example.com")
+
+    def test_the_header_of_another_host_protects_that_host(self):
+        header = {"Strict-Transport-Security": "max-age=31536000"}
+        elsewhere = self._hsts(("https://example.com/", 301, {}), ("https://www.example.com/", 200, header))
+        self.assertIs(False, elsewhere["enabled"])
+        self.assertTrue(self._hsts(("https://example.com/", 301, header), ("https://www.example.com/", 200, {}))["enabled"])
+
+    def test_a_short_lived_certificate_is_not_always_about_to_expire(self):
+        def soon(lifetime, left):
+            from datetime import datetime, timedelta, timezone
+            end = datetime(2027, 1, 1, tzinfo=timezone.utc)
+            cert = {"success": True, "days_until_expiry": left, "not_after": end.isoformat(),
+                    "not_before": (end - timedelta(days=lifetime)).isoformat()}
+            return "Certificate expires soon" in _titles({"tls_deep": {"success": True, "grade": "A", "certificate": cert}})
+
+        self.assertEqual([False, True], [soon(45, 16), soon(45, 9)])
+        self.assertEqual([False, True], [soon(6, 3), soon(6, 0)])
+        self.assertEqual([False, True], [soon(398, 31), soon(398, 29)])
+
+
+class OneSourceOfAdviceTests(EnterpriseAppTestCase):
+    def test_the_browser_makes_up_no_findings(self):
+        # With nothing found, app.js wrote its own list from older rules.
+        from pathlib import Path
+        script = Path(__file__).parents[1].joinpath("static/js/app.js").read_text(encoding="utf-8")
+        self.assertNotIn("generateRecommendations", script)
+        self.assertNotIn("SPF record missing", script)

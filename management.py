@@ -97,7 +97,10 @@ def _tls(r):
 
 def _hsts(r):
     t = r.get("tls_deep") or {}
-    enabled = (t.get("hsts") or {}).get("enabled") if t.get("success") else None
+    hsts = t.get("hsts") or {}
+    enabled = hsts.get("enabled") if t.get("success") else None
+    if enabled and hsts.get("max_age") == 0:
+        enabled = False
     return "unmeasured" if enabled is None else ("pass" if enabled else "fail")
 
 

@@ -1275,6 +1275,18 @@ def _offer_everything(ctx):
     ctx.set_ciphers("DEFAULT:@SECLEVEL=0")
 
 
+def _not_negotiated(exc):
+    """False when the server refused this version, None when it gave no answer.
+
+    A timeout or a refused connection says nothing about TLS versions, and was
+    reported as "TLS 1.3 not available". Servers refuse a version with a TLS
+    alert or by closing the connection.
+    """
+    if isinstance(exc, (ssl.SSLError, ConnectionResetError, BrokenPipeError, EOFError)):
+        return {"supported": False}
+    return {"supported": None, "error": _safe_error(exc)}
+
+
 def _test_protocol(domain, tls_version, port=443, timeout=5):
     try:
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
@@ -1293,8 +1305,8 @@ def _test_protocol(domain, tls_version, port=443, timeout=5):
                 "bits": cipher[2] if cipher else None,
                 "protocol_version": cipher[1] if cipher else None,
             }
-    except Exception:
-        return {"supported": False}
+    except Exception as exc:
+        return _not_negotiated(exc)
 
 
 def _test_tls13(domain, port=443, timeout=5):
@@ -1315,8 +1327,8 @@ def _test_tls13(domain, port=443, timeout=5):
                 "bits": cipher[2] if cipher else None,
                 "protocol_version": cipher[1] if cipher else None,
             }
-    except Exception:
-        return {"supported": False}
+    except Exception as exc:
+        return _not_negotiated(exc)
 
 
 def _openssl_cipher_names():
@@ -1959,6 +1971,20 @@ def _response_access_blocked(resp):
     return False, None, country
 
 
+def _own_answer(resp, domain):
+    """The last answer given under this very host name, or None.
+
+    HSTS holds for the host that sends it. A domain without it that redirects
+    to a site with it (another domain, or only www) was reported as protected
+    by the header of that other host.
+    """
+    steps = [*(resp.history if isinstance(resp.history, (list, tuple)) else ()), resp]
+    for step in reversed(steps):
+        if not isinstance(step.url, str) or urlparse(step.url).hostname == domain.lower():
+            return step
+    return None
+
+
 def _probe_hsts(domain):
     """
     Probe Strict-Transport-Security.
@@ -1989,6 +2015,10 @@ def _probe_hsts(domain):
                     method=method,
                 )
                 responses.append(resp)
+                own = _own_answer(resp, domain)
+                if own is None:
+                    continue
+                resp = own
                 hsts = resp.headers.get("Strict-Transport-Security") or ""
                 if hsts:
                     result["enabled"] = True
@@ -2060,10 +2090,12 @@ def _calculate_tls_grade(protocols, ciphers, cert, has_ocsp, has_compression, ha
     if proto_map.get("TLS 1.1"):
         score -= 10
         warnings.append("TLS 1.1 supported (deprecated)")
-    if not proto_map.get("TLS 1.2") and not proto_map.get("TLS 1.3"):
+    # Only what the server refused counts; None is "not measured".
+    refused = lambda name: proto_map.get(name, False) is False
+    if refused("TLS 1.2") and refused("TLS 1.3"):
         score -= 30
         warnings.append("Neither TLS 1.2 nor 1.3 supported")
-    if not proto_map.get("TLS 1.3"):
+    if refused("TLS 1.3"):
         score -= 5
         warnings.append("TLS 1.3 not supported")
 
@@ -2074,7 +2106,7 @@ def _calculate_tls_grade(protocols, ciphers, cert, has_ocsp, has_compression, ha
     if has_weak:
         score -= 20
         warnings.append("Weak cipher suites accepted")
-    if not has_fs:
+    if ciphers and not has_fs:
         score -= 15
         warnings.append("No forward secrecy")
 
@@ -2082,7 +2114,9 @@ def _calculate_tls_grade(protocols, ciphers, cert, has_ocsp, has_compression, ha
         score -= 15
         warnings.append("TLS compression enabled (CRIME vulnerable)")
 
-    if not has_ocsp:
+    # Nothing to staple when the certificate names no OCSP responder, as with
+    # every current Let's Encrypt certificate; None is "not measured".
+    if has_ocsp is False and cert.get("ocsp_uris", True):
         score -= 5
         warnings.append("No OCSP stapling")
 
@@ -2342,6 +2376,8 @@ def check_tls_deep(domain, port=443):
 
         hsts = _probe_hsts(domain)
         has_hsts = hsts.get("enabled")
+        if has_hsts and hsts.get("max_age") == 0:
+            has_hsts = False  # max-age=0 tells browsers to forget HSTS
 
         grade, warnings = _calculate_tls_grade(
             protocols, ciphers, cert, has_ocsp, has_compression, has_hsts

@@ -114,7 +114,7 @@ def _protocols(results):
     ncsc = {p.get("name"): p for p in (results.get("ncsc_tls") or {}).get("protocols") or []}
     lines = []
     for p in tls.get("protocols") or [] if tls.get("success") else []:
-        state = "enabled" if p.get("supported") else "disabled"
+        state = "enabled" if p.get("supported") else "not measured" if p.get("supported") is None else "disabled"
         level = ncsc.get(p.get("name"), {}).get("label") if p.get("supported") else None
         lines.append(f"{p.get('name')}: {state}" + (f" · NCSC {level}" if level else ""))
     return lines

@@ -410,7 +410,7 @@
                 {% for p in (results.tls_deep.protocols or []) %}
                 <tr>
                     <td>{{ p.name }}</td>
-                    <td class="{{ 'ok' if p.supported else 'muted' }}">{{ 'Yes' if p.supported else 'No' }}</td>
+                    <td class="{{ 'ok' if p.supported else 'muted' }}">{{ 'Yes' if p.supported else 'Not measured' if p.supported is none else 'No' }}</td>
                     <td class="mono mono-id">{{ p.cipher or '-' }}</td>
                 </tr>
                 {% endfor %}

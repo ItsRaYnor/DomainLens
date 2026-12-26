@@ -24,3 +24,5 @@ CSP {} allows scripts from data: addresses	CSP {} staat scripts van data:-adress
 Injected markup can carry its own script in a data: address, so the policy stops no cross-site scripting. Remove data: here; images can keep it.	Geïnjecteerde opmaak kan zijn eigen script meenemen in een data:-adres, dus het beleid houdt geen cross-site scripting tegen. Haal data: hier weg; bij afbeeldingen mag het blijven.
 {} redirects to {}, which is not verified as yours, so no attack probes were sent.	{} verwijst door naar {}, en dat is niet geverifieerd als van jou. Daarom zijn er geen testaanvallen verstuurd.
 The OVH endpoint must be one of OVHcloud's own, such as https://eu.api.ovh.com/1.0	Het OVH-endpoint moet er een van OVHcloud zelf zijn, zoals https://eu.api.ovh.com/1.0
+Not applicable: the certificate names no responder	Niet van toepassing: het certificaat noemt geen responder
+{}: not measured	{}: niet gemeten
