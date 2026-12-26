@@ -16,6 +16,7 @@ import logging
 import os
 import re
 import secrets
+import threading
 import time
 import zlib
 from datetime import datetime, timezone
@@ -256,6 +257,28 @@ def _check_conditions(root: ET.Element, expected_audience: Optional[str]) -> Non
             raise SamlValidationError("SAML audience mismatch")
 
 
+# Assertions already used to sign in: id -> when it may be forgotten.
+_used_assertions: dict[str, float] = {}
+_used_lock = threading.Lock()
+_REMEMBER_SECONDS = 24 * 3600
+
+
+def _refuse_replay(root: ET.Element) -> None:
+    """An assertion signs in once (SAML profiles, 4.1.4.5).
+
+    It stays valid for up to an hour, and whoever got hold of the response in
+    that time (a proxy log, a shared browser's history) could post it again.
+    """
+    now = time.time()
+    ids = [el.attrib["ID"] for el in root.iter() if _local(el.tag) == "Assertion" and el.attrib.get("ID")]
+    with _used_lock:
+        for known in [key for key, until in _used_assertions.items() if until < now]:
+            del _used_assertions[known]
+        if any(key in _used_assertions for key in ids):
+            raise SamlValidationError("SAML assertion was used before")
+        _used_assertions.update({key: now + _REMEMBER_SECONDS for key in ids})
+
+
 def _parse_instant(value: str) -> datetime:
     value = value.strip().replace("Z", "+00:00")
     dt = datetime.fromisoformat(value)
@@ -346,6 +369,7 @@ def parse_saml_response(saml_response_b64: str, cfg: Optional[dict] = None) -> d
     if not email or "@" not in email:
         raise ValueError("SAML response missing email NameID/claim")
     email = email.strip().lower()
+    _refuse_replay(root)
     return {
         "id": name_id or email,
         "email": email,

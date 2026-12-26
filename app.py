@@ -249,6 +249,14 @@ def _parse_stored_timestamp(value):
     return parsed.astimezone(timezone.utc)
 
 
+@app.template_filter("utc_minute")
+def _utc_minute(value):
+    """"2026-12-25 16:41 UTC" for a stored timestamp, which a report showed
+    down to the microsecond. What cannot be read is shown as it is."""
+    parsed = _parse_stored_timestamp(value)
+    return parsed.strftime("%Y-%m-%d %H:%M UTC") if parsed else value
+
+
 @app.template_filter("last_login")
 def _format_last_login(value):
     """Three states, kept apart: a known sign-in, never signed in, and a
@@ -5588,7 +5596,7 @@ def auth_mfa_verify():
         return redirect(url_for("login_page", error="account_locked"))
 
     ok = False
-    if auth.verify_totp(user.get("mfa_secret") or "", code):
+    if auth.use_totp(user, code):
         ok = True
     elif auth.consume_backup_code(user, code):
         ok = True
@@ -5738,7 +5746,7 @@ def account_mfa_replace():
         return redirect(url_for("account_security", error="MFA is not on for this account."))
     if not auth.verify_password(password, row.get("password_hash") or ""):
         return redirect(url_for("account_security", error="Password required to replace the authenticator."))
-    if not (auth.verify_totp(row.get("mfa_secret") or "", code) or auth.consume_backup_code(row, code)):
+    if not (auth.use_totp(row, code) or auth.consume_backup_code(row, code)):
         return redirect(url_for("account_security",
                                 error="A code from your current authenticator or a backup code is required."))
     session[auth.SESSION_MFA_SETUP_SECRET] = auth.generate_totp_secret()
@@ -5781,6 +5789,8 @@ def account_mfa_confirm():
         mfa_enabled=True,
         mfa_secret=secret,
         mfa_backup_codes=auth.hash_backup_codes(backup),
+        # Steps were counted against the old secret.
+        mfa_last_step=None,
     )
     session.pop(auth.SESSION_MFA_SETUP_SECRET, None)
     session.pop("mfa_replace_verified_at", None)
@@ -5811,7 +5821,7 @@ def account_mfa_disable():
     if not row or not auth.verify_password(password, row.get("password_hash") or ""):
         return redirect(url_for("account_security", error="Password required to disable MFA."))
     if row.get("mfa_enabled") and not (
-        auth.verify_totp(row.get("mfa_secret") or "", code) or auth.consume_backup_code(row, code)
+        auth.use_totp(row, code) or auth.consume_backup_code(row, code)
     ):
         return redirect(url_for("account_security", error="Valid MFA code required to disable."))
     db.update_user(user["id"], mfa_enabled=False, mfa_secret=None, mfa_backup_codes=[])

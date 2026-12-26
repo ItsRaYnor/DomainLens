@@ -1,0 +1,13 @@
+{
+ "text": {
+  "Record type": "Recordtype",
+  "Resolver": "Resolver",
+  "File with domain names": "Bestand met domeinnamen",
+  "How often": "Hoe vaak",
+  "How to import": "Hoe importeren",
+  "Rapid7 export file": "Exportbestand van Rapid7",
+  "Chart": "Grafiek",
+  "Set up MFA first: it is required for this account": "Stel eerst MFA in: dat is verplicht voor dit account"
+ },
+ "patterns": []
+}

@@ -89,8 +89,10 @@ function emptyState(el, msg) {
     el.innerHTML = `<div class="chart-empty">${escapeHtml(msg)}</div>`;
 }
 
-function svgWrap(inner) {
-    return `<svg viewBox="0 0 ${CHART.width} ${CHART.height}" preserveAspectRatio="xMidYMid meet" role="img">${inner}</svg>`;
+/** The heading of the card names the chart for whoever cannot see it. */
+function svgWrap(inner, el) {
+    const title = el?.closest('.card')?.querySelector('h3')?.textContent || 'Chart';
+    return `<svg aria-label="${escapeHtml(title)}" viewBox="0 0 ${CHART.width} ${CHART.height}" preserveAspectRatio="xMidYMid meet" role="img">${inner}</svg>`;
 }
 
 /**
@@ -154,7 +156,7 @@ function lineChart(el, points, series, opts = {}) {
         ? `<div class="chart-legend">${series.map(s =>
             `<span><i style="background:${s.color}"></i>${escapeHtml(s.label)}</span>`).join('')}</div>`
         : '';
-    el.innerHTML = svgWrap(body) + legend;
+    el.innerHTML = svgWrap(body, el) + legend;
 }
 
 function barChart(el, points, color, yKey, opts = {}) {
@@ -178,7 +180,7 @@ function barChart(el, points, color, yKey, opts = {}) {
         return `<rect x="${x}" y="${a.y1 - h}" width="${barW}" height="${h}" rx="2" fill="${color}" opacity="0.85"></rect>`;
     }).join('');
     body += hoverLayer(points, p => `${p.day}\n${opts.label || yKey}: ${fmt(Number(p[yKey] || 0))}`);
-    el.innerHTML = svgWrap(body);
+    el.innerHTML = svgWrap(body, el);
 }
 
 function stackedEventsChart(el, series, events) {
@@ -224,7 +226,7 @@ function stackedEventsChart(el, series, events) {
 
     const legend = `<div class="chart-legend">${keys.map(k =>
         `<span><i style="background:${colors[k]}"></i>${k}</span>`).join('')}</div>`;
-    el.innerHTML = svgWrap(body) + legend;
+    el.innerHTML = svgWrap(body, el) + legend;
 }
 
 function renderKpis(overview) {

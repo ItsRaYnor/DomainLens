@@ -44,6 +44,9 @@ class BlockedAddress(requests.exceptions.ConnectionError):
     """A connection reached, or would reach, an address that is not public."""
 
 
+_IPV4_IN_IPV6 = (ipaddress.ip_network("64:ff9b::/96"), ipaddress.ip_network("::/96"))
+
+
 def _unwrap(addr):
     if isinstance(addr, ipaddress.IPv6Address):
         if addr.ipv4_mapped is not None:
@@ -52,6 +55,12 @@ def _unwrap(addr):
             return addr.sixtofour
         if addr.teredo is not None:
             return addr.teredo[1]
+        # 64:ff9b::/96 (NAT64) and ::/96 (IPv4-compatible) carry an IPv4
+        # address in their last 32 bits. The registry calls the first one
+        # global, so 64:ff9b::a9fe:a9fe passed as public on a network with
+        # NAT64, where it is the metadata service at 169.254.169.254.
+        if any(addr in network for network in _IPV4_IN_IPV6) and int(addr) > 1:
+            return ipaddress.IPv4Address(int(addr) & 0xFFFFFFFF)
     return addr
 
 

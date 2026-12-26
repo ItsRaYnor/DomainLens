@@ -14,6 +14,9 @@ import dns_health
 
 log = logging.getLogger("domainlens.scheduler")
 
+# Internal, like _app_secret: not a section of the settings page.
+_DIGEST_SECTION = "_digest"
+
 _state_lock = threading.Lock()
 _state = {
     "started_at": None,
@@ -228,7 +231,8 @@ def _record_success(db, monitor_id: int, metadata: dict):
     db.update_monitor(monitor_id, metadata=_with_scheduler(db, monitor_id, metadata))
 
 
-def _record_failure(db, monitor: dict, settings: dict, error: str):
+def _record_failure(db, monitor: dict, settings: dict, error: str) -> int:
+    """Count a failed scan; returns how many there were in a row."""
     meta, sched = _scheduler_meta(monitor)
     failures = int(sched.get("consecutive_failures", 0)) + 1
     sched["consecutive_failures"] = failures
@@ -248,6 +252,7 @@ def _record_failure(db, monitor: dict, settings: dict, error: str):
         )
     meta["scheduler"] = sched
     db.update_monitor(monitor["id"], metadata=_with_scheduler(db, monitor["id"], meta))
+    return failures
 
 
 def process_due_monitors(
@@ -313,7 +318,13 @@ def process_due_monitors(
                 return _postpone_for_dns(db, monitor, settings, exc, notify_fn)
             except Exception as exc:
                 error = safe_error_fn(exc)
-                _record_failure(db, monitor, settings, error)
+                if _record_failure(db, monitor, settings, error) > 1:
+                    # Reported the first time. The monitor stays due and is
+                    # tried again every minute, later every quarter of an
+                    # hour: one that kept failing sent a high alert, and
+                    # opened a ServiceNow incident, for each of those tries.
+                    return {"monitor_id": monitor["id"], "target": monitor["target"],
+                            "status": "error", "error": error}
                 event_id = db.create_monitor_event(
                     monitor["id"],
                     event_type="scan_failed",
@@ -389,8 +400,9 @@ def maybe_run_reporting_digest(db) -> dict | None:
         return None
 
     now = datetime.now(timezone.utc)
-    with _state_lock:
-        last = _state.get("last_digest_at")
+    # Kept in the database: in memory alone, every restart or upgrade sent
+    # the summary again.
+    last = (db.get_setting_section(_DIGEST_SECTION) or {}).get("last_sent_at")
     if last:
         try:
             last_dt = datetime.fromisoformat(last)
@@ -409,6 +421,7 @@ def maybe_run_reporting_digest(db) -> dict | None:
         "monitors": stats,
         "scheduler": state_snapshot(),
     }
+    db.set_setting_section(_DIGEST_SECTION, {"last_sent_at": now.isoformat()})
     _update_state(last_digest_at=now.isoformat())
     return digest
 

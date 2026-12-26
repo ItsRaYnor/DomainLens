@@ -115,8 +115,10 @@ function mgRender(d) {
 
     $('mgRatingChart').innerHTML = d.kpis.rated ? mgDonut(d.ratings, 190) : '<p class="muted">No domains were scanned in this period.</p>';
     $('mgRatingLegend').innerHTML = Object.entries(d.ratings).map(([r, n]) =>
-        `<li${n ? mgDrillAttrs({ kind: 'rating', value: r }) : ''}><span class="mgmt-swatch" style="background:${MG_RATING_COLOR[r]}"></span>`
-        + `<span><strong>${r}</strong> &middot; ${n} (${mgPct(n, d.kpis.rated)}%) <span class="muted">${esc((d.band_text || d.rating_text)[r])}</span></span></li>`).join('');
+        // The button is inside the item: an <li> that is a button is no longer
+        // part of a list to a screen reader.
+        `<li><div${n ? mgDrillAttrs({ kind: 'rating', value: r }) : ''}><span class="mgmt-swatch" style="background:${MG_RATING_COLOR[r]}"></span>`
+        + `<span><strong>${r}</strong> &middot; ${n} (${mgPct(n, d.kpis.rated)}%) <span class="muted">${esc((d.band_text || d.rating_text)[r])}</span></span></div></li>`).join('');
     // Before the first scan there is nothing to count; a zero there would
     // read as a clean start.
     $('mgTrendChart').innerHTML = mgLine(d.trend.filter(p => p.domains), 'open_findings');

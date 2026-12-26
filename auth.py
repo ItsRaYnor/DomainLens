@@ -473,17 +473,35 @@ def totp_at(secret: str, for_time: Optional[float] = None, digits: int = 6, peri
 
 
 def verify_totp(secret: str, code: str, window: int = 1) -> bool:
+    """Whether a code fits this secret now; use_totp when it signs someone in."""
+    return _totp_step(secret, code, window) is not None
+
+
+def _totp_step(secret: str, code: str, window: int = 1) -> Optional[int]:
+    """The time step a code belongs to, or None when it is not valid."""
     if not secret or not code:
-        return False
+        return None
     cleaned = "".join(c for c in str(code) if c.isdigit())
     if len(cleaned) < 6:
-        return False
+        return None
     now = time.time()
     target = cleaned[-6:].zfill(6)
     for drift in range(-window, window + 1):
         if hmac.compare_digest(totp_at(secret, now + drift * 30), target):
-            return True
-    return False
+            return int(now + drift * 30) // 30
+    return None
+
+
+def use_totp(user: dict, code: str) -> bool:
+    """verify_totp for an account, and only once per code (RFC 6238, 5.2).
+
+    A code stayed good for a minute and a half, so one read over a shoulder
+    or caught by a phishing page could be used a second time right after its
+    owner. The last time step used is kept with the account; that step and
+    everything before it is refused.
+    """
+    step = _totp_step(user.get("mfa_secret") or "", code)
+    return step is not None and db.claim_mfa_step(user["id"], step)
 
 
 def otpauth_uri(secret: str, email: str, issuer: str = "DomainLens") -> str:
@@ -626,8 +644,9 @@ def _refresh_from_db(user: dict) -> Optional[dict]:
         session.pop(SESSION_USER_KEY, None)
         return None
     role = roles.normalize(row.get("role"))
-    if user.get("role") != role:
-        user = {**user, "role": role}
+    mfa = bool(row.get("mfa_enabled"))
+    if user.get("role") != role or bool(user.get("mfa_enabled")) != mfa:
+        user = {**user, "role": role, "mfa_enabled": mfa}
         session[SESSION_USER_KEY] = user
     return user
 
@@ -892,11 +911,35 @@ def authenticate_api_token():
     return None
 
 
+# What an account that still has to set up MFA can reach: that, and the way out.
+_MFA_SETUP_PATHS = ("/account", "/logout", "/auth/", "/login", "/static/", "/api/locale", "/api/preferences/")
+
+
+def _must_set_up_mfa(user: Optional[dict], cfg: dict) -> bool:
+    """Whether MFA is required and this local account does not have it yet.
+
+    "Required" only sent the user to the setup page after signing in. Opening
+    any other address skipped it, so a password alone was enough after all.
+    Accounts from an identity provider have their second factor there, and an
+    API token cannot answer a challenge.
+    """
+    local = cfg.get("local") or {}
+    if not (local.get("enabled") and local.get("mfa_required") and local.get("mfa_available")):
+        return False
+    return bool(user) and user.get("provider") == "local" and not user.get("mfa_enabled")
+
+
 def enforce_login_before_request():
     token_error = authenticate_api_token()
     if token_error is not None:
         return token_error
     cfg = config()
+    if (cfg["enabled"] and not any(request.path == p or request.path.startswith(p) for p in _MFA_SETUP_PATHS)
+            and not _public_path(request.path) and _must_set_up_mfa(current_user(), cfg)):
+        if request.path.startswith("/api/") or request.path == "/metrics":
+            return jsonify({"error": "Set up MFA first: it is required for this account",
+                            "login_url": "/account/security"}), 403
+        return redirect(url_for("account_security", message="mfa_required"))
     if not (cfg["enabled"] and cfg["require_login"]):
         return None
     if _public_path(request.path):
@@ -974,7 +1017,9 @@ def resolve_federated_user(profile: dict) -> dict:
     OAuth-only users (no DB row) keep session-only access when allowlists pass.
     """
     email = (profile.get("email") or "").strip().lower()
-    external = (profile.get("sub") or profile.get("id") or "").strip()
+    # str(): GitHub's id is a number, and .strip() on it ended every GitHub
+    # sign-in in an error page.
+    external = str(profile.get("sub") or profile.get("id") or "").strip()
     row = None
     if external:
         row = db.get_user_by_external_id(external)
@@ -1062,16 +1107,32 @@ def build_authorize_url(state: str, redirect_uri: str) -> str:
     return f"{cfg['authorize_url']}?{urlencode(params)}"
 
 
-def _normalize_oauth_profile(provider: str, profile: dict) -> dict:
-    """Map provider-specific profile fields to a common shape."""
+# Entra tenants that let people from any organisation sign in.
+_SHARED_TENANTS = {"", "common", "organizations", "consumers"}
+
+
+def _normalize_oauth_profile(provider: str, profile: dict, tenant_id: str | None = None) -> dict:
+    """Map provider-specific profile fields to a common shape.
+
+    The e-mail address decides which account somebody gets, so one the
+    provider does not vouch for is dropped.
+    """
     out = dict(profile or {})
     out["provider"] = provider
     if is_azure_provider(provider):
         # Microsoft Graph /me uses mail / userPrincipalName / displayName
         email = out.get("email") or out.get("mail") or out.get("userPrincipalName")
+        if (tenant_id or "").strip().lower() in _SHARED_TENANTS:
+            # `mail` is free text for the administrator of a tenant. When any
+            # tenant may sign in, that includes an attacker's, who would type
+            # your administrator's address there. The user principal name can
+            # only end in a domain that its tenant has proven to own.
+            email = out.get("userPrincipalName")
         out["email"] = (email or "").strip().lower() or None
         out["name"] = out.get("name") or out.get("displayName") or out.get("email")
         out["sub"] = out.get("sub") or out.get("id") or out.get("oid")
+    if str(out.get("email_verified", True)).strip().lower() in {"false", "0"}:
+        out["email"] = None
     if not out.get("name"):
         out["name"] = out.get("login") or out.get("email") or out.get("sub")
     return out
@@ -1114,10 +1175,11 @@ def exchange_code(code: str, redirect_uri: str) -> dict:
             primary = next((e for e in emails if e.get("primary") and e.get("verified")), None)
             if primary:
                 profile["email"] = primary.get("email")
-            elif emails:
-                profile["email"] = emails[0].get("email")
+            # No fallback to an address that is not verified: anyone can add
+            # someone else's address to a GitHub account, and the address
+            # decides which DomainLens account they get.
 
-    return _normalize_oauth_profile(cfg["provider"], profile)
+    return _normalize_oauth_profile(cfg["provider"], profile, tenant_id=cfg.get("tenant_id"))
 
 
 def azure_client_credentials_token(*, scope: str | None = None) -> dict:

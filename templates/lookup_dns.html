@@ -16,8 +16,8 @@
             <p class="ct-desc">Check a single record, like <code>dig</code>.</p>
             <div class="dns-lookup-form">
                 <input type="text" id="dnsLookupName" placeholder="send.example.com" autocomplete="off" spellcheck="false">
-                <select id="dnsLookupType"></select>
-                <select id="dnsLookupResolver"></select>
+                <select id="dnsLookupType" aria-label="Record type"></select>
+                <select id="dnsLookupResolver" aria-label="Resolver"></select>
                 <button class="btn-primary-lite" id="dnsLookupBtn" type="button">Look up</button>
             </div>
             <p class="ct-desc">The resolver list is fixed on purpose: accepting an address would turn this into a way to probe port 53 on any host this server can reach. <code>authoritative</code> asks the zone's own nameservers, which skips every cache — use it to see whether a change has actually been published.</p>

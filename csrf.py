@@ -14,9 +14,12 @@ made on what the browser reports, not on a token in the form, so no template
 or fetch() call has to remember to carry one.
 
 What is left alone, and why:
-- A request with an Authorization header. A browser never attaches one to a
+- A request with a bearer token. A browser never attaches one to a
   cross-site request by itself, so it was put there by a script or client
-  that holds the credential -- an API token, SCIM's bearer token.
+  that holds the credential -- an API token, SCIM's bearer token. Only
+  bearer: a password asked for by a reverse proxy (Basic, Digest, Negotiate)
+  is remembered by the browser and sent along with every request to that
+  host, also one that another site made it send.
 - The SAML assertion consumer. The identity provider posts to it from its own
   origin by design; the signed assertion is what protects it.
 - /oauth/token and /scim/: called by servers with their own credentials,
@@ -70,7 +73,7 @@ def check(public_url: str = ""):
         return None
     if _exempt(request.path):
         return None
-    if request.headers.get("Authorization"):
+    if (request.headers.get("Authorization") or "").lower().startswith("bearer "):
         return None
 
     site = (request.headers.get("Sec-Fetch-Site") or "").lower()

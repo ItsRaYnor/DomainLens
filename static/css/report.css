@@ -65,8 +65,9 @@ a { color: var(--accent); word-break: break-all; }
 
 .summary-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-    gap: 14px;
+    /* Eight tiles on one line at full width; four, then two, below that. */
+    grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+    gap: 12px;
 }
 
 .stat {
@@ -86,7 +87,8 @@ a { color: var(--accent); word-break: break-all; }
     display: inline-block;
     width: 52px; height: 52px; line-height: 52px;
     border-radius: 50%;
-    color: var(--text-on-solid);
+    /* Dark in the dark theme, where the grade colours are light. */
+    color: var(--text-on-accent);
     font-size: 1.35rem;
     margin: 0 auto;
 }
@@ -125,6 +127,11 @@ a { color: var(--accent); word-break: break-all; }
 .rec.sev-medium { border-left-color: var(--sev-medium); background: var(--orange-bg); }
 .rec.sev-low { border-left-color: var(--sev-low); background: var(--orange-bg); }
 .rec.sev-info { border-left-color: var(--sev-info); background: var(--accent-soft); }
+
+/* The severity colours the edge and the label, not the sentences: the
+   classes above set a text colour, so a whole finding was printed in blue or
+   red, too faint to read on its tinted background. */
+.rec[class*="sev-"] { color: var(--text); }
 
 .rec-head {
     display: flex;

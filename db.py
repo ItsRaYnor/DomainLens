@@ -418,9 +418,17 @@ def _migration_002_unrated_scans(conn):
     conn.execute("UPDATE scan_metrics SET rating = NULL WHERE rating = 'A+'")
 
 
+def _migration_003_mfa_last_step(conn):
+    """The time step of the last MFA code used, so no code works twice."""
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(users)")}
+    if "mfa_last_step" not in columns:
+        conn.execute("ALTER TABLE users ADD COLUMN mfa_last_step INTEGER")
+
+
 MIGRATIONS = (
     (1, "baseline schema as of 0.1.22", _migration_001_baseline),
     (2, "rate scans of a name that is not in DNS again", _migration_002_unrated_scans),
+    (3, "accept an MFA code only once", _migration_003_mfa_last_step),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -1870,7 +1878,7 @@ def update_user(user_id, **fields):
         "email", "name", "password_hash", "role", "enabled", "mfa_enabled",
         "mfa_secret", "mfa_backup_codes", "password_changed_at", "failed_logins",
         "locked_until", "last_login_at", "provider", "external_id", "user_name",
-        "prefs", "sessions_valid_after",
+        "prefs", "sessions_valid_after", "mfa_last_step",
         *PROFILE_FIELDS,
     }
     assignments = []
@@ -1907,6 +1915,19 @@ def update_user(user_id, **fields):
             params,
         )
     return get_user(user_id, include_secrets=True)
+
+
+def claim_mfa_step(user_id, step):
+    """Record a time step as used. False when it, or a later one, already was.
+
+    One statement, so of two sign-ins with the same code at the same moment
+    only one succeeds.
+    """
+    with _lock, _connect() as conn:
+        return conn.execute(
+            "UPDATE users SET mfa_last_step = ? "
+            "WHERE id = ? AND (mfa_last_step IS NULL OR mfa_last_step < ?)",
+            (int(step), int(user_id), int(step))).rowcount > 0
 
 
 def delete_user(user_id):

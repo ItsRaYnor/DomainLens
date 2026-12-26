@@ -1,6 +1,6 @@
         <aside id="monitorsDrawer" class="{{ 'page-panel' if as_page else 'drawer hidden' }}">
             <div class="drawer-header">
-                <h3>Monitoring</h3>
+                <h3 aria-level="2">Monitoring</h3>
                 <div class="drawer-actions">
                     <button class="btn-icon-sm" id="runDueBtn" title="Run due scans now">Run due</button>
                     {# As a page there is nothing behind this to close: the
@@ -11,7 +11,7 @@
             <div class="drawer-stats" id="monitorStats"></div>
             <div class="drawer-body">
                 <section class="monitor-section">
-                    <h4>Scheduler</h4>
+                    <h4 aria-level="3">Scheduler</h4>
                     <div id="schedulerStatus" class="monitor-status-box"></div>
                     <div class="scan-plan">
                         <p class="login-hint">Plan the scans one after another: each monitor gets its own time, so they do not all run at once. Monitors added later take the next free time.</p>
@@ -68,7 +68,7 @@
                         <p class="login-hint" id="monitorUnitFound" role="status"></p>
                         <p class="login-hint">Puts the registered domain in this unit, so it is also watched for quarantine and expiry, and every monitor of its hosts counts there.</p>
                         <div class="inline-fields">
-                            <select id="monitorSchedulePreset">
+                            <select id="monitorSchedulePreset" aria-label="How often">
                                 <option value="15">Every 15 minutes</option>
                                 <option value="30">Every 30 minutes</option>
                                 <option value="60">Hourly</option>
@@ -118,7 +118,7 @@
                     <summary><h4>Import DNS records (zone file or OVHcloud)</h4></summary>
                     <p class="login-hint">Paste a zone file (or connect your OVHcloud DNS account) to automatically create one monitor per matching DNS record — instead of adding hostnames one by one. Uses the same scan frequency as "Add monitor" above.</p>
                     <div class="stack-form">
-                        <select id="importModeInput">
+                        <select id="importModeInput" aria-label="How to import">
                             <option value="zone_file">Zone file / exported records</option>
                             <option value="ovhcloud">OVHcloud API</option>
                         </select>
@@ -206,7 +206,7 @@ mail 3600 IN MX 10 mx1.mailhost.tld."></textarea>
                     <summary><h4 data-i18n="rapid7_ui.upload">{{ t('rapid7_ui.upload') }}</h4></summary>
                     <p class="login-hint" data-i18n="rapid7_ui.intro">{{ t('rapid7_ui.intro') }}</p>
                     <div class="stack-form">
-                        <input type="file" id="rapid7FileInput" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+                        <input type="file" id="rapid7FileInput" aria-label="Rapid7 export file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
                         <button class="btn-primary-lite" id="rapid7UploadBtn" data-i18n="rapid7_ui.upload">{{ t('rapid7_ui.upload') }}</button>
                         <button class="btn-ghost" id="rapid7SyncBtn" data-i18n="rapid7_ui.sync_api">{{ t('rapid7_ui.sync_api') }}</button>
                     </div>

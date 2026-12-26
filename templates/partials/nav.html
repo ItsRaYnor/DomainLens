@@ -21,7 +21,7 @@
         {# The toggle is a checkbox, not a script. The menu is how you leave a
            page that is misbehaving, so it must keep working when the
            JavaScript does not. #}
-        <input type="checkbox" id="navToggle" class="nav-toggle-input">
+        <input type="checkbox" id="navToggle" class="nav-toggle-input" aria-label="Menu">
         <a class="logo-row" href="/">
             <div class="logo-mark">{{ brand_initials }}</div>
             <div>
@@ -30,7 +30,7 @@
             </div>
         </a>
 
-        <label for="navToggle" class="nav-toggle" aria-label="Menu">
+        <label for="navToggle" class="nav-toggle">
             <svg class="icon icon-lg" aria-hidden="true"><use href="#i-menu"></use></svg>
         </label>
 

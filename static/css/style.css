@@ -1169,7 +1169,7 @@ main {
     padding: 0.4rem 0.55rem;
     margin: 0;
 }
-.monitor-check-group legend { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.7; padding: 0 0.25rem; }
+.monitor-check-group legend { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); padding: 0 0.25rem; }
 .monitor-check-group label { display: flex; align-items: center; gap: 0.35rem; padding: 0.1rem 0; }
 
 /* Scan comparison (history + monitor events) */
@@ -1976,7 +1976,7 @@ button.score-item:hover::after { color: var(--accent); }
     font-size: .68rem;
     letter-spacing: .09em;
     text-transform: uppercase;
-    opacity: .6;
+    color: var(--text-muted);
 }
 .route-name { font-weight: 600; margin: .15rem 0 0; }
 .gap-list { margin: .4rem 0 0; padding-left: 1.1rem; }
@@ -2742,7 +2742,8 @@ button.score-item:hover::after { color: var(--accent); }
 .mgmt h3 { margin-top: 0; }
 .mgmt-donut-row { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; }
 .mgmt-legend { list-style: none; margin: 0; padding: 0; font-size: 0.85rem; }
-.mgmt-legend li { display: flex; gap: 0.5rem; align-items: baseline; margin: 0.3rem 0; }
+.mgmt-legend li { margin: 0.3rem 0; }
+.mgmt-legend li > div { display: flex; gap: 0.5rem; align-items: baseline; }
 .mgmt-swatch { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 3px; flex: none; transform: translateY(1px); }
 .mgmt-bar-row { display: grid; grid-template-columns: minmax(7rem, 42%) 1fr 3rem; gap: 0.75rem; align-items: center; margin: 0.45rem 0; font-size: 0.88rem; }
 .mgmt-bar { display: flex; height: 0.85rem; border-radius: 999px; overflow: hidden; background: var(--bg-subtle); }
@@ -2807,7 +2808,8 @@ button.score-item:hover::after { color: var(--accent); }
 .monitor-table th { width: auto; }
 .monitor-table td { word-break: normal; overflow-wrap: anywhere; vertical-align: top; }
 .monitor-table .monitor-unit-row th { padding-top: 0.9rem; color: var(--text); font-weight: 600; }
-.monitor-table .monitor-paused td { opacity: 0.6; }
+/* Named "(paused)" too. Fading the row made it, and its buttons, unreadable. */
+.monitor-table .monitor-paused td { background: var(--bg-subtle); }
 /* Four buttons and the unit list: two rows rather than a table wider than the page. */
 .monitor-row-actions { white-space: normal; width: 17rem; }
 .monitor-row-actions > * { margin: 0 0.25rem 0.25rem 0; }
@@ -3200,8 +3202,8 @@ span.pf-shield { cursor: default; }
 .lv-chip { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.65rem; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); font: inherit; font-size: 0.8rem; cursor: pointer; }
 .lv-chip:hover { border-color: var(--accent); color: var(--text); }
 .lv-chip[aria-pressed="true"] { background: var(--accent-glow); border-color: var(--accent); color: var(--text); font-weight: 600; }
-.lv-chip .lv-n { font-variant-numeric: tabular-nums; opacity: 0.8; }
-.lv-chip.is-empty { opacity: 0.5; }
+.lv-chip .lv-n { font-variant-numeric: tabular-nums; }
+.lv-chip.is-empty { border-style: dashed; }
 .lv-period { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
 .lv-period button { background: transparent; border: none; color: var(--text-muted); padding: 0.4rem 0.7rem; cursor: pointer; font: inherit; font-size: 0.82rem; }
 .lv-period button.active, .lv-period button:hover { background: var(--bg-card-hover); color: var(--text); }
@@ -3239,7 +3241,9 @@ span.pf-shield { cursor: default; }
 .help-toc { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; }
 .help-toc input[type="search"] { width: 100%; margin-bottom: 0.6rem; }
 .help-toc-list { list-style: none; margin: 0; padding: 0; font-size: 0.85rem; }
-.help-toc-list li { margin: 0.2rem 0; }
+/* 24px high: closer together, a finger or a shaking hand hits the wrong one. */
+.help-toc-list a { display: block; padding: 0.2rem 0; min-height: 24px; }
+.help-toc-list li { margin: 0; }
 .help-toc-list .help-toc-3 { padding-left: 0.9rem; font-size: 0.8rem; }
 .help-toc-list a { color: var(--text-muted); text-decoration: none; }
 .help-toc-list a:hover { color: var(--accent); }

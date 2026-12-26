@@ -25,12 +25,15 @@ NEUTRAL = "changed"
 
 def _spf_all(record):
     """The qualifier on SPF's all mechanism: -all, ~all, ?all or +all."""
-    text = (record or "").strip().lower()
+    # Whole words: "include:spf-all.example ~all" is a soft fail, and a bare
+    # "all" means +all.
+    words = (record or "").lower().split()
     for qualifier, label in (("-all", "-all (hard fail)"),
                              ("~all", "~all (soft fail)"),
                              ("?all", "?all (neutral)"),
-                             ("+all", "+all (pass — accepts any sender)")):
-        if qualifier in text:
+                             ("+all", "+all (pass — accepts any sender)"),
+                             ("all", "+all (pass — accepts any sender)")):
+        if qualifier in words:
             return label
     return None
 

@@ -22,11 +22,12 @@
         </div>
         <div class="report-meta">
             <p><strong>{{ t('report.domain') }}:</strong> {{ scan.domain }}</p>
-            <p><strong>{{ t('report.scan_date') }}:</strong> {{ scan.created_at }}</p>
+            <p><strong>{{ t('report.scan_date') }}:</strong> {{ scan.created_at | utc_minute }}</p>
             <p><strong>{{ t('report.scan_id') }}:</strong> #{{ scan.id }}</p>
         </div>
     </header>
 
+    <main id="main">
     <div class="print-toolbar no-print">
         <button id="printBtn">{{ t('report.print_pdf') }}</button>
         <a class="btn-link" id="exportJson" href="/api/reports/{{ scan.id }}/export?format=json-download">JSON</a>
@@ -498,9 +499,10 @@
         {% endif %}
         {% endif %}
     </section>
+    </main>
 
     <footer class="report-footer">
-        <p>{{ t('report.generated_by') }} {{ app_version or '' }} &mdash; {{ scan.created_at }}</p>
+        <p>{{ t('report.generated_by') }} {{ app_version or '' }} &mdash; {{ scan.created_at | utc_minute }}</p>
     </footer>
 </body>
 </html>
