@@ -1014,15 +1014,25 @@ function renderDnssec(data) {
 }
 
 // ===== SPF =====
+/** A lookup that failed says nothing about the domain: it read "No SPF record found". */
+function notMeasured(el, data) {
+    if (data.state !== 'unmeasured') return false;
+    el.innerHTML = '<p class="status status-warn">Not measured</p>'
+        + (data.error ? `<p>${escapeHtml(data.error)}</p>` : '');
+    return true;
+}
+
 function renderSpf(data) {
     const el = $('spfContent');
     if (!data) { el.innerHTML = '<p>-</p>'; return; }
+    if (notMeasured(el, data)) return;
     if (!data.found) {
         el.innerHTML = '<p class="status status-fail">No SPF record found</p>';
         return;
     }
     const cls = data.pass ? 'status-pass' : 'status-warn';
     let msg = data.strict ? 'Strict policy (-all)' : data.pass ? 'SPF configured' : 'Weak SPF policy';
+    if (data.all === '+all') msg = 'Every server may send for this domain (+all)';
     if (data.multiple_records) msg = 'Multiple SPF records published — PermError, SPF is ignored entirely';
     let html = `<p class="status ${cls}">${escapeHtml(msg)}</p>`;
     (data.records && data.records.length > 1 ? data.records : [data.record]).forEach(r => {
@@ -1035,6 +1045,7 @@ function renderSpf(data) {
 function renderDmarc(data) {
     const el = $('dmarcContent');
     if (!data) { el.innerHTML = '<p>-</p>'; return; }
+    if (notMeasured(el, data)) return;
     if (!data.found) {
         el.innerHTML = '<p class="status status-fail">No DMARC record found</p>';
         return;
@@ -1053,6 +1064,7 @@ function renderDmarc(data) {
 function renderDkim(data) {
     const el = $('dkimContent');
     if (!data) { el.innerHTML = '<p>-</p>'; return; }
+    if (notMeasured(el, data)) return;
     if (!data.found) {
         el.innerHTML = '<p class="status status-fail">No DKIM records found (checked common selectors)</p>';
         return;
@@ -1071,6 +1083,7 @@ function renderDkim(data) {
 function renderMtaSts(data) {
     const el = $('mtaStsContent');
     if (!data) { el.innerHTML = '<p>-</p>'; return; }
+    if (notMeasured(el, data)) return;
     if (!data.found) {
         el.innerHTML = '<p class="status status-fail">No MTA-STS record found</p>';
         return;
@@ -1079,6 +1092,8 @@ function renderMtaSts(data) {
     let msg;
     if (data.pass) {
         msg = `MTA-STS configured and policy reachable (mode: ${escapeHtml(data.policy_mode || '?')})`;
+    } else if ((data.mx_not_listed || []).length) {
+        msg = `The policy does not list every mail server. Missing: ${data.mx_not_listed.join(', ')}`;
     } else if (!data.policy_reachable) {
         msg = `DNS record found, but the /.well-known/mta-sts.txt policy file is NOT reachable over HTTPS (${data.policy_status_code ? `HTTP ${data.policy_status_code}` : 'request failed'})`;
     } else {
@@ -1096,6 +1111,7 @@ function renderMtaSts(data) {
 function renderTlsrpt(data) {
     const el = $('tlsrptContent');
     if (!data) { el.innerHTML = '<p>-</p>'; return; }
+    if (notMeasured(el, data)) return;
     if (!data.found) {
         el.innerHTML = '<p class="status status-fail">No TLS-RPT record found</p>';
         return;

@@ -117,6 +117,24 @@ def _spf(results):
             "Publish a TXT record on the apex: `v=spf1 include:_spf.yourprovider.com -all`. Start with `~all` during roll-out, then move to `-all`.",
             "https://datatracker.ietf.org/doc/html/rfc7208",
         ))
+    elif spf.get("multiple_records"):
+        out.append(_r(
+            SEVERITY_HIGH, "Email", "More than one SPF record",
+            "The domain publishes more than one SPF record. That is an error in itself: receivers "
+            "ignore them all, so nothing tells real mail from forged mail.",
+            "Merge the records into one TXT record that starts with `v=spf1`, with every sender in it "
+            "and one `-all` or `~all` at the end, and remove the others.",
+            "https://datatracker.ietf.org/doc/html/rfc7208#section-3.2",
+        ))
+    elif spf.get("all") == "+all":
+        out.append(_r(
+            SEVERITY_HIGH, "Email", "SPF allows every sender (+all)",
+            "The SPF record ends in `+all`: every server in the world may send mail for this domain. "
+            "Forged mail passes the check, which is worse than having no record.",
+            "Replace `+all` with `~all`, check the DMARC reports for senders that are missing, and "
+            "then move to `-all`.",
+            "https://datatracker.ietf.org/doc/html/rfc7208#section-5.1",
+        ))
     elif not spf.get("strict"):
         out.append(_r(
             SEVERITY_MEDIUM, "Email", "SPF not strict (~all / ?all)",
@@ -334,6 +352,14 @@ def _dmarc(results):
             "Publish `_dmarc.yourdomain` TXT: `v=DMARC1; p=none; rua=mailto:dmarc@yourdomain; fo=1`. Monitor aggregate reports for a few weeks, then move to `p=quarantine` and finally `p=reject`.",
             "https://datatracker.ietf.org/doc/html/rfc7489",
         ))
+    elif dmarc.get("multiple_records"):
+        out.append(_r(
+            SEVERITY_HIGH, "Email", "More than one DMARC record",
+            "There is more than one DMARC record at `_dmarc`. Receivers then act as if there is none, "
+            "whatever the records say.",
+            "Keep one TXT record that starts with `v=DMARC1` and remove the others.",
+            "https://datatracker.ietf.org/doc/html/rfc7489#section-6.6.3",
+        ))
     else:
         policy = (dmarc.get("policy") or "").lower()
         if policy == "none":
@@ -374,6 +400,39 @@ def _mta_sts(results):
             "Without MTA-STS, inbound mail can be delivered over unencrypted or misconfigured TLS connections.",
             "Publish `_mta-sts.yourdomain` TXT (`v=STSv1; id=<timestamp>`) and host an HTTPS policy file at `https://mta-sts.yourdomain/.well-known/mta-sts.txt` listing your MX hosts and `mode: enforce`.",
             "https://datatracker.ietf.org/doc/html/rfc8461",
+        ))
+    if not mta or not _measured(mta) or not mta.get("found"):
+        return out
+    mode = (mta.get("policy_mode") or "").strip().lower()
+    if mta.get("mx_not_listed") and mode == "enforce":
+        out.append(_r(
+            SEVERITY_HIGH, "Email", "MTA-STS policy leaves out a mail server",
+            "The policy is enforced, but does not list every host in MX. Missing: "
+            f"{', '.join(mta['mx_not_listed'])}. Senders that follow MTA-STS refuse to deliver there, "
+            "so mail gets lost.",
+            "Add an `mx:` line for each missing host to the policy file, and give the `id` in the "
+            "`_mta-sts` TXT record a new value so senders fetch the policy again.",
+            "https://datatracker.ietf.org/doc/html/rfc8461#section-4.1",
+        ))
+    elif not mta.get("policy_reachable"):
+        out.append(_r(
+            SEVERITY_LOW, "Email", "MTA-STS policy cannot be fetched",
+            "The TXT record announces a policy, but the policy file could not be read from this "
+            "scanner. Senders that cannot fetch it either act as if there is no MTA-STS. They do not "
+            "follow a redirect.",
+            "Serve the file itself, with status 200 and a valid certificate, at "
+            "`https://mta-sts.yourdomain/.well-known/mta-sts.txt`. If it opens in a browser elsewhere, "
+            "a block on the scanner's address or country explains this.",
+            "https://datatracker.ietf.org/doc/html/rfc8461#section-3.3",
+        ))
+    elif not mta.get("policy_valid"):
+        out.append(_r(
+            SEVERITY_LOW, "Email", "MTA-STS policy is not valid",
+            "The policy file can be fetched, but lacks a line it must have. Senders ignore it, as if "
+            "there is no MTA-STS.",
+            "The file needs four things: `version: STSv1`, `mode: enforce`, an `mx:` line per mail "
+            "server, and `max_age:` in seconds.",
+            "https://datatracker.ietf.org/doc/html/rfc8461#section-3.2",
         ))
     return out
 

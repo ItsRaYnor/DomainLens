@@ -24,7 +24,6 @@ checked again.
 
 from __future__ import annotations
 
-import ipaddress
 import logging
 import secrets
 import socket
@@ -35,6 +34,7 @@ import requests
 import urllib3
 
 import db
+import net_guard
 
 log = logging.getLogger("domainlens.ownership")
 
@@ -170,7 +170,7 @@ def _public_addresses(host):
     except OSError:
         return []
     addresses = sorted({info[4][0] for info in infos})
-    if addresses and all(ipaddress.ip_address(a).is_global for a in addresses):
+    if addresses and all(net_guard.is_public(a) for a in addresses):
         return addresses
     return []
 

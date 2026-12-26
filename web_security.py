@@ -80,6 +80,7 @@ def analyze_csp(policy: str | None) -> dict[str, Any]:
     for directive in ("default-src", "script-src", "style-src", "img-src", "connect-src", "font-src"):
         sources = directives.get(directive) or []
         joined = " ".join(sources).lower()
+        trusted = "'strict-dynamic'" in joined
         governs = _governs(directive) if directive in {"default-src", "script-src", "style-src"} else set()
         if "'unsafe-inline'" in joined and governs:
             neutralised = any(s.startswith(("'nonce-", "'sha256-", "'sha384-", "'sha512-"))
@@ -106,10 +107,21 @@ def analyze_csp(policy: str | None) -> dict[str, Any]:
                 "title": f"CSP {directive} allows 'unsafe-eval'",
                 "detail": "eval() and similar APIs expand the XSS attack surface.",
             })
-        if "*" in sources or any(s == "https:" for s in sources):
+        if "scripts" in governs and "data:" in (s.lower() for s in sources) and not trusted:
+            issues.append({
+                "id": f"csp_data_{directive.replace('-', '_')}",
+                "severity": "high",
+                "title": f"CSP {directive} allows scripts from data: addresses",
+                "detail": "Injected markup can carry its own script in a data: address, so the policy "
+                          "stops no cross-site scripting. Remove data: here; images can keep it.",
+            })
+        # With 'strict-dynamic' browsers ignore the hosts: "https:" beside it
+        # is the documented fallback for old ones, not a hole.
+        if ("*" in sources or any(s == "https:" for s in sources)) and not trusted:
             issues.append({
                 "id": f"csp_wildcard_{directive.replace('-', '_')}",
-                "severity": "medium",
+                # A picture or a font from anywhere runs no code.
+                "severity": "low" if directive in ("img-src", "font-src") else "medium",
                 "title": f"CSP {directive} is overly broad (* or https:)",
                 "detail": "Restrict to concrete hostnames your app actually needs.",
             })
@@ -312,29 +324,29 @@ def parse_set_cookie_headers(raw_headers) -> list[dict]:
             part = part.strip()
             if not part or "=" not in part:
                 continue
-            name = part.split("=", 1)[0].strip()
-            attrs = part.lower()
+            pair, *rest = part.split(";")
+            name = pair.split("=", 1)[0].strip()
+            attributes = [r.strip().lower().replace(" ", "") for r in rest]
+            samesite = next((r.split("=", 1)[1] for r in attributes if r.startswith("samesite=")), None)
             cookies.append({
                 "name": name,
-                "raw": part[:300],
-                "secure": "secure" in attrs.split(";"),
-                "httponly": "httponly" in attrs.split(";"),
-                "samesite": (
-                    "strict" if "samesite=strict" in attrs
-                    else "lax" if "samesite=lax" in attrs
-                    else "none" if "samesite=none" in attrs
-                    else None
-                ),
+                # Without its value: that can be a session, and a scan is
+                # stored, exported and shared.
+                "raw": "; ".join([f"{name}=…", *(r.strip() for r in rest)])[:300],
+                # Read from the attributes themselves. They were looked for in
+                # the first 300 characters of the line, so a cookie with a long
+                # value (a JWT) was reported as having no flags at all.
+                "secure": "secure" in attributes,
+                "httponly": "httponly" in attributes,
+                "samesite": samesite if samesite in ("strict", "lax", "none") else None,
                 "sessionish": bool(_SESSIONISH.search(name)),
             })
-    # Fix secure/httponly detection — attribute tokens after splitting by ;
-    fixed = []
-    for c in cookies:
-        tokens = [t.strip().lower() for t in c["raw"].split(";")]
-        c["secure"] = any(t == "secure" for t in tokens)
-        c["httponly"] = any(t == "httponly" for t in tokens)
-        fixed.append(c)
-    return fixed
+    return cookies
+
+
+def is_csrf_cookie(name) -> bool:
+    """A CSRF token kept in a cookie for the page's script to send back."""
+    return bool(re.search(r"csrf|xsrf", str(name or ""), re.I))
 
 
 def analyze_cookies(raw_headers) -> dict[str, Any]:
@@ -348,7 +360,8 @@ def analyze_cookies(raw_headers) -> dict[str, Any]:
                 "title": f"Cookie `{c['name']}` missing Secure",
                 "cookie": c["name"],
             })
-        if c["sessionish"] and not c["httponly"]:
+        # Not a CSRF token: the double-submit pattern needs script to read it.
+        if c["sessionish"] and not c["httponly"] and not is_csrf_cookie(c["name"]):
             issues.append({
                 "id": "cookie_no_httponly",
                 "severity": "high",

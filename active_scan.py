@@ -62,12 +62,49 @@ _safe_host = net_guard.safe_host
 
 
 def _get(url, timeout, allow_redirects=False, params=None):
-    # Probes follow whatever the target answers; the connection itself is
-    # refused if it lands on an internal address (net_guard).
-    return net_guard.get(
-        url, timeout=timeout, allow_redirects=allow_redirects,
-        params=params, headers={"User-Agent": _UA, "Accept": "*/*"},
-    )
+    """One request. Redirects are followed on the same host only: a probe that
+    is sent on to another one would attack a server nobody gave leave for."""
+    host = urlparse(url).hostname
+    for _ in range(_MAX_REDIRECTS + 1):
+        resp = net_guard.get(
+            url, timeout=timeout, allow_redirects=False,
+            params=params, headers={"User-Agent": _UA, "Accept": "*/*"},
+        )
+        params = None
+        location = resp.headers.get("Location")
+        if not allow_redirects or not location or resp.status_code not in _REDIRECTS:
+            return resp
+        following = urljoin(resp.url, location)
+        if urlparse(following).hostname != host:
+            return resp
+        url = following
+    return resp
+
+
+_MAX_REDIRECTS = 5
+_REDIRECTS = {301, 302, 303, 307, 308}
+
+
+def _landing(url, timeout, allowed):
+    """(response, None) where the site ends up, or (None, host) when that is a
+    host that may not be tested. Only its home page is asked for."""
+    for _ in range(_MAX_REDIRECTS + 1):
+        resp = _get(url, timeout, allow_redirects=True)
+        location = resp.headers.get("Location") if resp.status_code in _REDIRECTS else None
+        if not location:
+            return resp, None
+        url = urljoin(resp.url, location)
+        host = (urlparse(url).hostname or "").lower()
+        if not allowed(host):
+            return None, host
+    return resp, None
+
+
+def _is_page(resp):
+    """Whether a browser would run markup in this answer. The same text in
+    JSON or plain text is shown, not run."""
+    kind = str(resp.headers.get("Content-Type") or "text/html").lower()
+    return any(name in kind for name in ("html", "xml", "svg"))
 
 
 # ---------------------------------------------------------------------------
@@ -151,7 +188,7 @@ def _probe_xss(url, param, timeout):
         resp = _get(test_url, timeout, allow_redirects=True)
     except Exception:
         return None
-    if marker in (resp.text or ""):
+    if marker in (resp.text or "") and _is_page(resp):
         return {
             "type": "reflected_xss",
             "url": url,
@@ -220,8 +257,11 @@ _PROBES = (_probe_xss, _probe_open_redirect, _probe_sqli_error)
 # Orchestration
 # ---------------------------------------------------------------------------
 
-def scan(domain, settings):
+def scan(domain, settings, allowed=None):
     """Active vulnerability probe. Requires active_scan.enabled=true.
+
+    `allowed(host)` says whether a host the site redirects to may be tested
+    too; without it only the domain and its subdomains are.
 
     settings keys: enabled, max_requests_per_scan, max_pages_crawled,
     delay_seconds, timeout_seconds, include_http, extra_params.
@@ -247,11 +287,22 @@ def scan(domain, settings):
     max_pages = max(0, int(settings.get("max_pages_crawled", 5)))
     schemes = ["https"] + (["http"] if settings.get("include_http", True) else [])
 
+    own = domain.lower()
+    allowed = allowed or (lambda host: host == own or host.endswith("." + own))
     base_url = None
     html = ""
     for scheme in schemes:
         try:
-            resp = _get(f"{scheme}://{domain}/", timeout, allow_redirects=True)
+            resp, elsewhere = _landing(f"{scheme}://{domain}/", timeout, allowed)
+            if elsewhere:
+                # The probes went to wherever the home page redirected, so a
+                # verified domain that forwards to a supplier, a shop or a
+                # social network had that site attacked in your name.
+                return {
+                    "success": True, "skipped": True, "enabled": True, "state": "not_applicable",
+                    "detail": f"{domain} redirects to {elsewhere}, which is not verified as yours, "
+                              "so no attack probes were sent.",
+                }
             base_url = resp.url
             html = resp.text or ""
             break

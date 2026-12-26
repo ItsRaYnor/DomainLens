@@ -33,6 +33,7 @@ from __future__ import annotations
 import ipaddress
 import os
 import socket
+import time
 
 import requests
 from requests.adapters import HTTPAdapter
@@ -161,7 +162,41 @@ class _GuardedHTTPSPool(HTTPSConnectionPool):
     ConnectionCls = _GuardedHTTPSConnection
 
 
+# What is read of one answer, at most. A page is a few hundred kilobytes; the
+# largest thing a caller asks for (a source map) stays under this.
+MAX_BODY_BYTES = 10 * 1024 * 1024
+MAX_BODY_SECONDS = 60
+
+
+def _bound(response):
+    """Stop reading an answer that does not end.
+
+    The timeout of requests is per read. A server that sends a few bytes every
+    second, or gigabytes of them, kept a scan busy for as long as it liked and
+    filled the memory of this process. What was read until then is kept: the
+    headers and the start of a page are what the checks look at.
+    """
+    read = response.raw.stream
+    response.truncated = False
+
+    def stream(amt=65536, decode_content=None):
+        size, until = 0, time.monotonic() + MAX_BODY_SECONDS
+        for chunk in read(amt, decode_content=decode_content):
+            size += len(chunk)
+            yield chunk
+            if size >= MAX_BODY_BYTES or time.monotonic() > until:
+                response.truncated = True
+                response.raw.close()
+                return
+
+    response.raw.stream = stream
+    return response
+
+
 class GuardedAdapter(HTTPAdapter):
+    def build_response(self, req, resp):
+        return _bound(super().build_response(req, resp))
+
     def init_poolmanager(self, *args, **kwargs):
         super().init_poolmanager(*args, **kwargs)
         self.poolmanager.pool_classes_by_scheme = {

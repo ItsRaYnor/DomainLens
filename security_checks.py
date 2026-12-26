@@ -25,6 +25,7 @@ import dns.query
 import dns.zone
 
 import net_guard
+import web_security
 
 
 # ---------------------------------------------------------------------------
@@ -336,7 +337,8 @@ def enumerate_subdomains(domain, limit=_SUBDOMAIN_LIMIT, timeout=20, force=False
         name = entry.get("name_value", "")
         for sub in str(name).split("\n"):
             sub = sub.strip().lower().lstrip("*.")
-            if sub.endswith(domain) and _DOMAIN_OK.match(sub):
+            # With the dot: "notexample.com" ends in "example.com" too.
+            if (sub == domain or sub.endswith("." + domain)) and _DOMAIN_OK.match(sub):
                 found.add(sub)
     # Always include the apex
     found.add(domain)
@@ -965,16 +967,10 @@ def check_web_exposure(domain):
 
     # --- Cookie security flags ---
     for raw in _iter_set_cookie(resp):
-        low = raw.lower()
-        name = raw.split("=", 1)[0].strip()
-        result["cookies"].append({
-            "name": name,
-            "secure": "secure" in low,
-            "httponly": "httponly" in low,
-            "samesite": ("none" if "samesite=none" in low else
-                         "lax" if "samesite=lax" in low else
-                         "strict" if "samesite=strict" in low else None),
-        })
+        # One reader of cookies. This one searched the whole line, so a cookie
+        # named __Secure-id counted as having the Secure flag.
+        for cookie in web_security.parse_set_cookie_headers([raw]):
+            result["cookies"].append({k: cookie[k] for k in ("name", "secure", "httponly", "samesite")})
 
     # The CORS and OPTIONS requests and the soft-404 baseline do not depend on
     # each other or on the sensitive-file probes, but each waited for the one
@@ -1083,6 +1079,12 @@ def _probe_sensitive_files(base, result):
 # 3. DNS & mail gaps
 # ---------------------------------------------------------------------------
 
+def _joined(value):
+    """A TXT record as one text: the strings it was sent in, without the
+    quotes between them (a name cut in two was looked up as neither)."""
+    return re.sub(r'"\s+"', "", str(value)).strip().strip('"')
+
+
 def _spf_lookup_count(domain, seen=None, depth=0):
     """Count DNS-lookup-consuming SPF mechanisms (RFC 7208 limit = 10)."""
     if seen is None:
@@ -1093,7 +1095,7 @@ def _spf_lookup_count(domain, seen=None, depth=0):
     txts = _resolve(domain, "TXT")
     spf = None
     for t in txts:
-        c = t.strip('"')
+        c = _joined(t)
         if c.lower().startswith("v=spf1"):
             spf = c
             break
@@ -1281,7 +1283,7 @@ def check_dns_mail_gaps(domain):
         sp = None
         p = None
         for t in dmarc_txt:
-            c = t.strip('"')
+            c = _joined(t)
             if c.lower().startswith("v=dmarc1"):
                 for part in c.split(";"):
                     part = part.strip().lower()
@@ -1570,7 +1572,8 @@ def audit_findings(audit):
         problems = []
         if not c["secure"]:
             problems.append("no Secure")
-        if not c["httponly"]:
+        # A CSRF token is there for the page's own script to read.
+        if not c["httponly"] and not web_security.is_csrf_cookie(c["name"]):
             problems.append("no HttpOnly")
         if c["samesite"] is None:
             problems.append("no SameSite")

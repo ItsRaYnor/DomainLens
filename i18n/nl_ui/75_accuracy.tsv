@@ -1,0 +1,26 @@
+# Findings and states added in 0.2.4.
+Not measured	Niet gemeten
+Every server may send for this domain (+all)	Elke server mag voor dit domein versturen (+all)
+The policy does not list every mail server. Missing: {}	Het beleid noemt niet elke mailserver. Ontbreekt: {}
+More than one SPF record	Meer dan één SPF-record
+The domain publishes more than one SPF record. That is an error in itself: receivers ignore them all, so nothing tells real mail from forged mail.	Het domein publiceert meer dan één SPF-record. Dat is op zich al een fout: ontvangers negeren ze allemaal, dus niets onderscheidt echte mail van vervalste mail.
+Merge the records into one TXT record that starts with `v=spf1`, with every sender in it and one `-all` or `~all` at the end, and remove the others.	Voeg de records samen tot één TXT-record dat begint met `v=spf1`, met elke afzender erin en één `-all` of `~all` aan het eind, en verwijder de andere.
+SPF allows every sender (+all)	SPF staat elke afzender toe (+all)
+The SPF record ends in `+all`: every server in the world may send mail for this domain. Forged mail passes the check, which is worse than having no record.	Het SPF-record eindigt op `+all`: elke server ter wereld mag mail versturen voor dit domein. Vervalste mail komt door de controle, en dat is erger dan geen record.
+Replace `+all` with `~all`, check the DMARC reports for senders that are missing, and then move to `-all`.	Vervang `+all` door `~all`, kijk in de DMARC-rapporten welke afzenders ontbreken, en ga daarna naar `-all`.
+More than one DMARC record	Meer dan één DMARC-record
+There is more than one DMARC record at `_dmarc`. Receivers then act as if there is none, whatever the records say.	Er staat meer dan één DMARC-record op `_dmarc`. Ontvangers doen dan alsof er geen is, wat er ook in staat.
+Keep one TXT record that starts with `v=DMARC1` and remove the others.	Houd één TXT-record over dat begint met `v=DMARC1` en verwijder de andere.
+MTA-STS policy leaves out a mail server	MTA-STS-beleid mist een mailserver
+The policy is enforced, but does not list every host in MX. Missing: {}. Senders that follow MTA-STS refuse to deliver there, so mail gets lost.	Het beleid wordt afgedwongen, maar noemt niet elke host uit MX. Ontbreekt: {}. Afzenders die MTA-STS volgen, weigeren daar af te leveren, dus er gaat mail verloren.
+Add an `mx:` line for each missing host to the policy file, and give the `id` in the `_mta-sts` TXT record a new value so senders fetch the policy again.	Zet voor elke ontbrekende host een `mx:`-regel in het beleidsbestand, en geef de `id` in het TXT-record `_mta-sts` een nieuwe waarde, zodat afzenders het beleid opnieuw ophalen.
+MTA-STS policy cannot be fetched	MTA-STS-beleid is niet op te halen
+The TXT record announces a policy, but the policy file could not be read from this scanner. Senders that cannot fetch it either act as if there is no MTA-STS. They do not follow a redirect.	Het TXT-record kondigt een beleid aan, maar het beleidsbestand was vanaf deze scanner niet te lezen. Afzenders die het ook niet kunnen ophalen, doen alsof er geen MTA-STS is. Ze volgen geen doorverwijzing.
+Serve the file itself, with status 200 and a valid certificate, at `https://mta-sts.yourdomain/.well-known/mta-sts.txt`. If it opens in a browser elsewhere, a block on the scanner's address or country explains this.	Lever het bestand zelf, met status 200 en een geldig certificaat, op `https://mta-sts.jouwdomein/.well-known/mta-sts.txt`. Opent het elders wel in een browser, dan verklaart een blokkade op het adres of land van de scanner dit.
+MTA-STS policy is not valid	MTA-STS-beleid is niet geldig
+The policy file can be fetched, but lacks a line it must have. Senders ignore it, as if there is no MTA-STS.	Het beleidsbestand is op te halen, maar mist een verplichte regel. Afzenders negeren het, alsof er geen MTA-STS is.
+The file needs four things: `version: STSv1`, `mode: enforce`, an `mx:` line per mail server, and `max_age:` in seconds.	Het bestand heeft vier dingen nodig: `version: STSv1`, `mode: enforce`, een `mx:`-regel per mailserver, en `max_age:` in seconden.
+CSP {} allows scripts from data: addresses	CSP {} staat scripts van data:-adressen toe
+Injected markup can carry its own script in a data: address, so the policy stops no cross-site scripting. Remove data: here; images can keep it.	Geïnjecteerde opmaak kan zijn eigen script meenemen in een data:-adres, dus het beleid houdt geen cross-site scripting tegen. Haal data: hier weg; bij afbeeldingen mag het blijven.
+{} redirects to {}, which is not verified as yours, so no attack probes were sent.	{} verwijst door naar {}, en dat is niet geverifieerd als van jou. Daarom zijn er geen testaanvallen verstuurd.
+The OVH endpoint must be one of OVHcloud's own, such as https://eu.api.ovh.com/1.0	Het OVH-endpoint moet er een van OVHcloud zelf zijn, zoals https://eu.api.ovh.com/1.0

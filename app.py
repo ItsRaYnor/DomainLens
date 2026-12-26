@@ -17,7 +17,7 @@ import warnings
 import concurrent.futures
 import threading
 from datetime import datetime, timedelta, timezone
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 
 # dnspython names the DSA key types while it is imported, and cryptography 51
 # deprecated them: four warnings in the container log at every start, about a
@@ -632,6 +632,24 @@ def _zone_records_to_monitors(domain, zone_text):
     return monitors
 
 
+_OVH_HOSTS = {"eu.api.ovh.com", "ca.api.ovh.com", "api.us.ovhcloud.com",
+              "eu.api.kimsufi.com", "ca.api.kimsufi.com",
+              "eu.api.soyoustart.com", "ca.api.soyoustart.com"}
+
+
+def _is_ovh_endpoint(endpoint):
+    """Whether this is OVHcloud, or the address the operator configured.
+
+    Whoever may import monitors can type the endpoint, while the credentials
+    can come from the server's own environment. Any address was accepted, so
+    those credentials could be sent anywhere, internal hosts included.
+    """
+    if endpoint == (os.environ.get("OVH_ENDPOINT") or "").strip():
+        return True
+    parts = urlparse(endpoint)
+    return parts.scheme == "https" and parts.netloc.lower() in _OVH_HOSTS
+
+
 def _ovh_signature(secret, payload):
     digest = hashlib.sha1(payload.encode("utf-8")).digest()
     return "$1$" + digest.hex()
@@ -766,6 +784,47 @@ def check_dnssec(domain):
 # E-mail security: SPF, DMARC, DKIM, MTA-STS, TLSRPT
 # ---------------------------------------------------------------------------
 
+def _txt(value):
+    """A TXT record as one text. DNS sends at most 255 characters per string,
+    so a longer record arrives in pieces ("v=spf1 ... " "-all"); receivers
+    join them without a space. Left apart, the quotes became part of the words
+    and a strict record was reported as not strict."""
+    return re.sub(r'"\s+"', "", str(value)).strip().strip('"')
+
+
+_SPF_ALL = {"-all": "-all", "~all": "~all", "?all": "?all", "+all": "+all", "all": "+all"}
+
+
+def _spf_words(record):
+    return record.lower().split()
+
+
+def _is_spf(record):
+    # "v=spf1" is a whole word: "v=spf10" is something else (RFC 7208, 4.5).
+    return _spf_words(record)[:1] == ["v=spf1"]
+
+
+def _spf_all(domain, record):
+    """(qualifier of `all`, error) of an SPF record, a redirect= followed.
+
+    "v=spf1 redirect=_spf.example.com" has no `all` of its own: the record it
+    points at decides. It was reported as a weak policy.
+    """
+    seen = {domain}
+    while True:
+        words = _spf_words(record)
+        found = next((_SPF_ALL[w] for w in words if w in _SPF_ALL), None)
+        target = next((w.split("=", 1)[1].rstrip(".") for w in words if w.startswith("redirect=")), None)
+        # A redirect beside an `all` is ignored (RFC 7208, 6.1).
+        if found or not target or target in seen or len(seen) > 10:
+            return found, None
+        seen.add(target)
+        answer = _resolve(target, "TXT")
+        if _dns_measurement(answer) != "measured":
+            return None, getattr(answer, "error", None) or f"The SPF record of {target} could not be looked up"
+        record = next((t for t in map(_txt, answer) if _is_spf(t)), "")
+
+
 def check_spf(domain):
     """Check SPF record.
 
@@ -780,17 +839,20 @@ def check_spf(domain):
             "state": "unmeasured", "found": None, "pass": None,
             "error": getattr(txts, "error", None) or "SPF DNS lookup failed",
         }
-    spf_records = [t.strip('"') for t in txts if t.strip('"').lower().startswith("v=spf1")]
+    spf_records = [t for t in map(_txt, txts) if _is_spf(t)]
     if not spf_records:
         return {"state": "measured", "found": False, "pass": False}
     multiple = len(spf_records) > 1
     clean = spf_records[0]
-    mechanisms = clean.split()
-    has_all = any(m in ("-all", "~all", "?all") for m in mechanisms)
-    strict = "-all" in mechanisms
+    policy, error = _spf_all(domain, clean)
+    if error:
+        return {"state": "unmeasured", "found": None, "pass": None, "record": clean, "error": error}
+    has_all = policy in ("-all", "~all", "?all")
+    strict = policy == "-all"
     return {
         "state": "measured",
         "found": True,
+        "all": policy,
         "record": clean,
         "records": spf_records,
         "multiple_records": multiple,
@@ -813,16 +875,13 @@ def check_dmarc(domain):
             "state": "unmeasured", "found": None, "pass": None,
             "error": getattr(records, "error", None) or "DMARC DNS lookup failed",
         }
-    dmarc_records = [r.strip('"') for r in records if r.strip('"').lower().startswith("v=dmarc1")]
+    dmarc_records = [r for r in map(_txt, records) if re.match(r"v\s*=\s*dmarc1\b", r, re.I)]
     if not dmarc_records:
         return {"state": "measured", "found": False, "pass": False}
     multiple = len(dmarc_records) > 1
     clean = dmarc_records[0]
-    policy = "none"
-    for part in clean.split(";"):
-        part = part.strip()
-        if part.lower().startswith("p="):
-            policy = part.split("=", 1)[1].strip().lower()
+    # "p = reject" is as valid as "p=reject" (RFC 7489, 6.4).
+    policy = _parse_dkim_tags(clean).get("p", "none").lower()
     return {
         "state": "measured",
         "found": True,
@@ -884,7 +943,7 @@ def check_dkim(domain, selectors=None, extra_selectors=None):
             continue
         if not records:
             continue
-        record_text = records[0].strip('"')
+        record_text = _txt(records[0])
         tags = _parse_dkim_tags(record_text)
         if "p" not in tags:
             # No p= tag: not a DKIM key record, just something else at this name.
@@ -926,7 +985,7 @@ def check_mta_sts(domain):
         }
     dns_record = None
     for r in records:
-        clean = r.strip('"')
+        clean = _txt(r)
         if "v=sts" in clean.lower() or "v=STSv1" in clean:
             dns_record = clean
             break
@@ -940,29 +999,55 @@ def check_mta_sts(domain):
     try:
         resp = _http_request(
             f"https://mta-sts.{domain}/.well-known/mta-sts.txt",
-            allow_redirects=True, timeout=8,
+            # Sending servers must not follow one (RFC 8461, 3.3), so a policy
+            # behind a redirect is no policy to them.
+            allow_redirects=False, timeout=8,
         )
         result["policy_status_code"] = resp.status_code
         if resp.status_code == 200:
             result["policy_reachable"] = True
             body = resp.text[:4000]
             result["policy_content_type"] = resp.headers.get("Content-Type", "")
-            directives = {}
+            directives, patterns = {}, []
             for line in body.splitlines():
                 if ":" in line:
                     k, v = line.split(":", 1)
                     directives[k.strip().lower()] = v.strip()
+                    if k.strip().lower() == "mx":
+                        patterns.append(v.strip().lower().rstrip("."))
             has_version = directives.get("version", "").strip().upper() == "STSV1"
             has_mode = directives.get("mode", "").strip().lower() in ("enforce", "testing", "none")
-            has_mx = "mx" in directives
+            # "none" switches the policy off and needs no hosts.
+            has_mx = bool(patterns) or directives.get("mode", "").strip().lower() == "none"
             has_max_age = directives.get("max_age", "").strip().isdigit()
             result["policy_valid"] = has_version and has_mode and has_mx and has_max_age
             result["policy_mode"] = directives.get("mode")
+            result["policy_mx"] = patterns
+            result["mx_not_listed"] = [
+                host for host in _mail_hosts(domain) if not any(_mx_matches(p, host) for p in patterns)
+            ] if patterns else []
     except Exception as exc:
         result["policy_error"] = _safe_error(exc)
 
-    result["pass"] = result["policy_reachable"] and result["policy_valid"]
+    result["pass"] = (result["policy_reachable"] and result["policy_valid"]
+                      and not result.get("mx_not_listed"))
     return result
+
+
+_HOST_NAME = re.compile(r"^[a-z0-9_-]+(\.[a-z0-9_-]+)+$")
+
+
+def _mail_hosts(domain):
+    """The hosts in MX, lower case. Empty as well when MX was not measured."""
+    hosts = [str(r).split()[-1].rstrip(".").lower() for r in _resolve(domain, "MX") if str(r).split()]
+    return [h for h in dict.fromkeys(hosts) if _HOST_NAME.match(h)]
+
+
+def _mx_matches(pattern, host):
+    """RFC 8461, 4.1: a wildcard stands for exactly one label."""
+    if pattern.startswith("*."):
+        return host.split(".", 1)[1:] == [pattern[2:]]
+    return host == pattern
 
 
 def check_tlsrpt(domain):
@@ -978,7 +1063,7 @@ def check_tlsrpt(domain):
             "error": getattr(records, "error", None) or "TLS-RPT DNS lookup failed",
         }
     for r in records:
-        clean = r.strip('"')
+        clean = _txt(r)
         if "v=tlsrpt" in clean.lower() or "v=TLSRPTv1" in clean:
             has_rua = "rua=" in clean.lower()
             return {
@@ -3204,7 +3289,7 @@ def check_active_scan(domain):
     settings = domainlens_config.load_settings().active_scan()
     if settings.get("enabled") and not domain_ownership.is_verified(domain):
         return domain_ownership.not_verified_result(domain, enabled=True)
-    result = active_scan.scan(domain, settings)
+    result = active_scan.scan(domain, settings, allowed=domain_ownership.is_verified)
     result["findings_graded"] = active_scan.findings_from_scan(result)
     return result
 
@@ -7129,6 +7214,9 @@ def api_monitors_import():
             if not _is_valid_domain(zone_name):
                 return jsonify({"error": "Provide a valid OVH zone_name"}), 400
             endpoint = (data.get("endpoint") or os.environ.get("OVH_ENDPOINT") or "https://eu.api.ovh.com/1.0").strip()
+            if not _is_ovh_endpoint(endpoint):
+                return jsonify({"error": "The OVH endpoint must be one of OVHcloud's own, "
+                                         "such as https://eu.api.ovh.com/1.0"}), 400
             app_key = (data.get("app_key") or os.environ.get("OVH_APP_KEY") or "").strip()
             app_secret = (data.get("app_secret") or os.environ.get("OVH_APP_SECRET") or "").strip()
             consumer_key = (data.get("consumer_key") or os.environ.get("OVH_CONSUMER_KEY") or "").strip()

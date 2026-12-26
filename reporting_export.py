@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 import version as app_version
+from whois_batch import _csv_safe
 
 
 def _iso_now() -> str:
@@ -136,13 +137,7 @@ def to_csv_advies(recommendations: list[dict]) -> str:
     )
     writer.writeheader()
     for item in recommendations or []:
-        writer.writerow({
-            "severity": item.get("severity"),
-            "category": item.get("category"),
-            "title": item.get("title"),
-            "problem": item.get("problem"),
-            "fix": item.get("fix"),
-            "retest": item.get("retest"),
-            "reference": item.get("reference"),
-        })
+        # Titles and problems quote what the scanned site sent: a cookie name
+        # or header that starts with "=" would run as a formula in Excel.
+        writer.writerow({name: _csv_safe(item.get(name)) for name in writer.fieldnames})
     return buf.getvalue()
