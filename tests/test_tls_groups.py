@@ -62,14 +62,18 @@ def _alert(number):
 def _scripted(answer):
     """A server that sends answer(groups offered) and hangs up."""
     listener = socket.create_server(("127.0.0.1", 0))
+    listener.settimeout(0.05)       # closing it does not wake up accept()
     stop = threading.Event()
 
     def serve():
         while not stop.is_set():
             try:
                 conn, _ = listener.accept()
+            except TimeoutError:
+                continue
             except OSError:
                 return
+            conn.settimeout(3)
             with conn, contextlib.suppress(OSError):
                 reply = answer(_offered(conn.recv(4096)))
                 if reply:

@@ -57,10 +57,6 @@ def _ver_tuple(v):
     return tuple(int(p) for p in parts[:4]) if parts else (0,)
 
 
-def _ver_lt(a, b):
-    return _ver_tuple(a) < _ver_tuple(b)
-
-
 def _ver_lte(a, b):
     return _ver_tuple(a) <= _ver_tuple(b)
 

@@ -82,6 +82,8 @@ Naast de titel staat de rating. Onder de kop van het resultaat zet **Add to unit
 
 De kaart **NCSC TLS** op het tabblad **SSL/TLS** laat zien of een server post-quantum sleuteluitwisseling aanbiedt. Dat beschermt tegen iemand die nu verkeer opneemt en het later ontsleutelt, als quantumcomputers dat kunnen. Het NCSC beoordeelt alleen de hybride groepen met ML-KEM als Goed, zoals X25519MLKEM768. Hybride betekent: een klassieke en een nieuwe methode samen, zodat de verbinding veilig blijft als een van de twee wordt gebroken.
 
+De check **Post-quantum** kun je ook los uitvoeren of met een monitor volgen. Hij vraagt het aan de website en aan de mailservers en heeft een eigen tegel: ja, nee of gedeeltelijk. Er is bewust geen cijfer, want hoe ver je bent met de overstap hangt ook af van systemen die van buitenaf niet te zien zijn. Staat er bij mail "niet gemeten", dan blokkeert je netwerk waarschijnlijk poort 25.
+
 Ontbreekt het, dan krijg je een opmerking en geen lagere rating. Begin bij systemen met gegevens die jaren geheim moeten blijven. Voor nginx en Apache is OpenSSL 3.5 of nieuwer nodig; achter een CDN regelt het CDN dit.
 
 ### Een risico accepteren

@@ -23,6 +23,7 @@ from urllib.parse import urljoin
 import requests
 
 import rapid7_import
+from credentials_env import managed_secret
 
 log = logging.getLogger("domainlens.insightvm")
 
@@ -34,23 +35,6 @@ _SEVERITY_FILTER_VALUES = {
     "low": ["Critical", "Severe", "Moderate", "Low"],
     "info": ["Critical", "Severe", "Moderate", "Low"],
 }
-
-
-def _managed_secret(*env_names):
-    """Resolve a credential: environment first, then the encrypted store.
-
-    Falls back to a plain environment read if the settings package is
-    unavailable, so this can never be the reason an integration breaks.
-    """
-    try:
-        from settings import api_keys
-        return api_keys.resolve_first(*env_names)
-    except Exception:
-        for name in env_names:
-            value = (os.environ.get(name) or "").strip()
-            if value:
-                return value
-        return ""
 
 
 def config(settings: dict | None = None) -> dict:
@@ -73,9 +57,9 @@ def config(settings: dict | None = None) -> dict:
         or "https://us.api.insight.rapid7.com"
     ).strip().rstrip("/")
 
-    user = _managed_secret("RAPID7_USERNAME")
-    password = _managed_secret("RAPID7_PASSWORD")
-    api_key = _managed_secret("RAPID7_API_KEY")
+    user = managed_secret("RAPID7_USERNAME")
+    password = managed_secret("RAPID7_PASSWORD")
+    api_key = managed_secret("RAPID7_API_KEY")
 
     console_ok = bool(base and user and password)
     cloud_ok = bool(api_key)

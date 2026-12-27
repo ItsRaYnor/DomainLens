@@ -167,7 +167,7 @@ class MonitorEventTests(EnterpriseAppTestCase):
         self.assertEqual("yes", listed["explained"])
 
     def test_the_comparison_view_shows_the_watched_record_and_does_not_claim_nothing_moved(self):
-        script = (ROOT / "static/js/compare_view.js").read_text(encoding="utf-8")
+        script = "".join((ROOT / "static/js" / f).read_text(encoding="utf-8") for f in ("common.js", "compare_view.js"))
         out = _node(script + """
             const html = renderCompareHtml({ a: { report_url: '/r/1', domain: 'x' }, b: { report_url: '/r/2', domain: 'x' },
                 diff: { dimensions: [] }, fields: [], findings: { new: [], resolved: [] },

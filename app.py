@@ -50,6 +50,7 @@ import security_txt
 import pgp_keys
 import servicenow
 import osint
+import post_quantum
 import hubspot_cf
 import ncsc_tls
 import tls_groups
@@ -2628,21 +2629,6 @@ def _ip_cloud(ip_str):
     return None
 
 
-def _get_cname_chain(domain):
-    """Follow CNAME chain up to 10 hops; return list of targets."""
-    chain = []
-    current = domain
-    for _ in range(10):
-        try:
-            answers = dns.resolver.resolve(current, "CNAME")
-            target = answers[0].to_text().rstrip(".")
-            chain.append(target)
-            current = target
-        except Exception:
-            break
-    return chain
-
-
 def _detect_infrastructure(headers_lc, cname_chain, resolved_ip):
     """Return list of infrastructure dicts from headers, CNAME and IP."""
     found = []
@@ -2856,7 +2842,7 @@ def check_http_deep(domain):
     }
 
     # CNAME chain
-    cname_chain = _get_cname_chain(domain)
+    cname_chain = hubspot_cf.cname_chain(domain)
     result["cname_chain"] = cname_chain
 
     # Resolved IP
@@ -3388,6 +3374,8 @@ def _build_check_map(domain, apex, extra_dkim_selectors=None, force_refresh=Fals
         "dns": lambda: lookup_dns(domain),
         "ssl": lambda: check_ssl(domain),
         "tls_deep": lambda: check_tls_deep(domain),
+        # The site at this host, the mail servers of the zone.
+        "post_quantum": lambda: post_quantum.check(domain, apex),
         "http_headers": lambda: check_http_headers(domain),
         "https_redirect": lambda: check_https_redirect(domain),
         "http_deep": lambda: check_http_deep(domain),
@@ -3692,6 +3680,7 @@ CHECK_CATALOG = [
         {"key": "ssl", "label": "SSL/TLS"},
         {"key": "tls_deep", "label": "TLS Scan"},
         {"key": "ncsc_tls", "label": "NCSC TLS"},
+        {"key": "post_quantum", "label": "Post-quantum"},
     ]},
     {"group": "Web", "checks": [
         {"key": "http_headers", "label": "Headers"},

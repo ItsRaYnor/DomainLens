@@ -79,11 +79,11 @@ class ButtonWiringTests(unittest.TestCase):
     def test_the_shared_helper_is_used_where_a_page_may_lack_the_node(self):
         """app.js and trends.js are each loaded by more than one page, so both
         need the guarded binder rather than a raw addEventListener."""
+        shared = _read("static", "js", "common.js")
+        self.assertIn("function on(id, event, handler)", shared)
+        self.assertIn("if (el) el.addEventListener(event, handler)", shared)
         for name in ("app.js", "trends.js"):
-            source = _read("static", "js", name)
-            self.assertIn("function on(id, event, handler)", source,
-                          f"{name} has no guarded binder")
-            self.assertIn("if (el) el.addEventListener(event, handler)", source)
+            self.assertRegex(_read("static", "js", name), r"\n\s*on\('", f"{name} does not use it")
 
 
 class PagePanelsAreNotDrawersTests(unittest.TestCase):

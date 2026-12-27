@@ -851,18 +851,6 @@ def external_cache_clear(kind=None, domain=None):
         return conn.execute(f"DELETE FROM external_cache{where}", params).rowcount
 
 
-def external_cache_stats():
-    """Per-kind counts and newest entry, for the admin view."""
-    with _lock, _connect() as conn:
-        rows = conn.execute(
-            """
-            SELECT kind, COUNT(*) AS entries, MAX(created_at) AS newest
-            FROM external_cache GROUP BY kind ORDER BY kind
-            """
-        ).fetchall()
-        return [dict(r) for r in rows]
-
-
 def monitors_using_scan(scan_id):
     """Return monitors that use this scan as their comparison baseline.
 

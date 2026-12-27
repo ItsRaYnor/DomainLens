@@ -24,6 +24,8 @@ from datetime import datetime, timezone
 
 import requests
 
+from credentials_env import managed_secret
+
 log = logging.getLogger("domainlens.servicenow")
 
 _SEVERITY_RANK = {
@@ -43,23 +45,6 @@ _URGENCY = {
 }
 
 
-def _managed_secret(*env_names):
-    """Resolve a credential: environment first, then the encrypted store.
-
-    Falls back to a plain environment read if the settings package is
-    unavailable, so this can never be the reason an integration breaks.
-    """
-    try:
-        from settings import api_keys
-        return api_keys.resolve_first(*env_names)
-    except Exception:
-        for name in env_names:
-            value = (os.environ.get(name) or "").strip()
-            if value:
-                return value
-        return ""
-
-
 def config():
     raw = {}
     try:
@@ -68,8 +53,8 @@ def config():
     except Exception:
         pass
     instance = (raw.get("instance") or os.environ.get("SERVICENOW_INSTANCE") or "").strip().rstrip("/")
-    user = _managed_secret("SERVICENOW_USER")
-    password = _managed_secret("SERVICENOW_PASSWORD")
+    user = managed_secret("SERVICENOW_USER")
+    password = managed_secret("SERVICENOW_PASSWORD")
     enabled_flag = bool(raw.get("enabled", False))
     min_severity = (raw.get("min_severity") or os.environ.get("SERVICENOW_MIN_SEVERITY") or "high").strip().lower()
     if min_severity not in _SEVERITY_RANK:

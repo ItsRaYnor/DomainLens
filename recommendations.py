@@ -4,6 +4,7 @@ Each item includes how to solve the issue and how to retest.
 """
 
 import advice_evidence
+import ncsc_tls
 
 SEVERITY_CRITICAL = "critical"
 SEVERITY_HIGH = "high"
@@ -282,60 +283,6 @@ def _own_infra(results):
             "https://www.rfc-editor.org/rfc/rfc5358",
         ))
     return out
-
-
-def _mx_dane_advice(results):
-    """DANE on the mail hosts -- the one internet.nl scores.
-
-    DANE on port 443 is barely deployed and barely matters; on the mail
-    exchangers it is what stops STARTTLS being stripped, and the Dutch
-    government requires it. Hosted MX outside the scanned zone can only be
-    fixed by its provider, so that case is informational.
-    """
-    audit = results.get("security") or {}
-    dm = (audit.get("dns_mail") or {}) if isinstance(audit, dict) else {}
-    dane = dm.get("mx_dane") or {}
-    if dane.get("state") != "measured":
-        return []
-    if not dane.get("domain") and results.get("domain"):
-        dane = {**dane, "domain": results["domain"]}
-
-    # Keep this module independent from security_checks imports while applying
-    # the same zone ownership rule to saved scans and generated advice.
-    domain = (dane.get("domain") or "").rstrip(".").lower()
-    own, external = [], []
-    for entry in dane.get("hosts") or []:
-        if entry.get("present"):
-            continue
-        host = (entry.get("host") or "").rstrip(".")
-        in_zone = entry.get("in_zone")
-        if in_zone is None and domain:
-            name = host.lower()
-            in_zone = name == domain or name.endswith("." + domain)
-        (external if in_zone is False else own).append(host)
-
-    if own:
-        return [_r(
-            SEVERITY_MEDIUM, "Email", "No DANE (TLSA) on the mail hosts",
-            "These mail exchangers publish no TLSA record: "
-            f"{', '.join(own)}. A sending server cannot verify the certificate it "
-            "is offered, so STARTTLS can be stripped or spoofed without detection.",
-            "Publish a TLSA record at `_25._tcp.<mx-host>` for each exchanger under "
-            "this domain, matching the certificate it serves. DNSSEC must be signed "
-            "for DANE to mean anything, and the record must rotate with the certificate.",
-            "https://datatracker.ietf.org/doc/html/rfc7672",
-        )]
-    if external:
-        return [_r(
-            SEVERITY_INFO, "Email", "Mail provider does not publish DANE (TLSA)",
-            "These hosted mail exchangers publish no TLSA record: "
-            f"{', '.join(external)}. They are outside this domain's DNS zone, so "
-            "you cannot add the record yourself.",
-            "Ask the mail provider about incoming SMTP DANE, or use mail hosts "
-            "under your own DNS zone if DANE is required.",
-            "https://datatracker.ietf.org/doc/html/rfc7672",
-        )]
-    return []
 
 
 def _dmarc(results):
@@ -1511,6 +1458,34 @@ def _ncsc_tls(results):
     return out
 
 
+def _post_quantum(results):
+    """Notes, not defects: see post_quantum.py. The site is left to the NCSC
+    check when that ran, which says the same with the same measurement."""
+    data = results.get("post_quantum") or {}
+    out = []
+    ncsc = {f.get("id") for f in (results.get("ncsc_tls") or {}).get("findings") or []}
+    reference = "https://www.ncsc.nl/en/transport-layer-security-tls/tls-security-guidelines"
+    absent = ("no", "no_tls13")
+    if (data.get("web") or {}).get("state") in absent and "kx-no-post-quantum" not in ncsc:
+        out.append(_r(
+            SEVERITY_INFO, "Post-quantum", "No post-quantum key exchange",
+            "Traffic recorded today can be decrypted later, once a quantum computer can break the current key "
+            "exchange. NCSC 2025-05 rates only the hybrid groups with ML-KEM as Good. This matters most for "
+            "data that has to stay secret for years.",
+            ncsc_tls.GROUPS_FIX, reference,
+            retest="Re-run DomainLens SSL/TLS and confirm that a group with MLKEM is listed."))
+    hosts = [m["host"] for m in data.get("mail") or [] if m.get("state") in absent]
+    if hosts:
+        out.append(_r(
+            SEVERITY_INFO, "Post-quantum", "Mail servers without post-quantum key exchange",
+            f"Not offered by {', '.join(hosts)}. Mail on its way to this domain can be recorded and "
+            "decrypted later, once a quantum computer can break the current key exchange.",
+            "With a mail provider this is the provider's to switch on: ask when it is planned. On a server of "
+            "your own, use a TLS library with ML-KEM (OpenSSL 3.5 or newer).", reference,
+            retest="Run the Post-quantum check again."))
+    return out
+
+
 def _weak_auth(results):
     out = []
     wa = results.get("weak_auth") or {}
@@ -1802,7 +1777,7 @@ _SOURCES = (
     (_whois, "whois"), (_dnssec, "dnssec"), (_spf, "spf"), (_dmarc, "dmarc"),
     (_non_mailing_domain, "spf"), (_dkim, "dkim"), (_mta_sts, "mta_sts"), (_tlsrpt, "tlsrpt"),
     (_own_infra, "own_infra"),
-    (_tls, "tls_deep"), (_ncsc_tls, "ncsc_tls"), (_weak_auth, "weak_auth"),
+    (_tls, "tls_deep"), (_ncsc_tls, "ncsc_tls"), (_post_quantum, "post_quantum"), (_weak_auth, "weak_auth"),
     (_https_redirect, "https_redirect"), (_headers, "http_headers"), (_cdn_hardening, "ncsc_tls"),
     (_ipv6, "ipv6"), (_blacklist, "blacklist"), (_ports, "ports"),
     (_osint, "osint"), (_http_deep, "http_deep"), (_hubspot_cf, "hubspot_cf"), (_rapid7, "rapid7"),

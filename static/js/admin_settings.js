@@ -3,11 +3,6 @@
 
     function $(id) { return document.getElementById(id); }
 
-    function escapeHtml(str) {
-        return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-    }
-
     function fieldValueToInput(value, type) {
         if (type === 'lines') {
             return Array.isArray(value) ? value.join('\n') : '';

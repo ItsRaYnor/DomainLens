@@ -2,24 +2,6 @@ let currentDays = 30;
 
 function $(id) { return document.getElementById(id); }
 
-// Same contract as the helper in app.js: bind only when the node is there,
-// so a template change cannot silently kill the bindings that follow it.
-function on(id, event, handler) {
-    const el = $(id);
-    if (el) el.addEventListener(event, handler);
-    return el;
-}
-
-function escapeHtml(str) {
-    if (str === null || str === undefined) return '';
-    return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-}
-
 function maxOf(values, fallback = 1) {
     const nums = values.filter(v => typeof v === 'number' && !Number.isNaN(v));
     return Math.max(fallback, ...(nums.length ? nums : [fallback]));

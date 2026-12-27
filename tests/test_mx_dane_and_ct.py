@@ -196,13 +196,6 @@ class MxDaneTests(unittest.TestCase):
         self.assertEqual("info", dane[0]["severity"])
         self.assertNotIn("Publish a TLSA", dane[0].get("fix", ""))
 
-        advice = recommendations._mx_dane_advice({
-            "domain": "example.com",
-            "security": {"dns_mail": dm},
-        })
-        self.assertEqual("info", advice[0]["severity"])
-        self.assertNotIn("Publish a TLSA", advice[0]["fix"])
-
     def test_in_zone_mx_without_tlsa_remains_actionable(self):
         dm = {"success": True, "caa": {"has_issue_tag": True}, "mx_dane": {
             "state": "measured", "with_dane": 0, "without_dane": 1,

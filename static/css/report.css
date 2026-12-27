@@ -281,15 +281,6 @@ table.data tr { page-break-inside: avoid; }
     margin: 0.45rem 0;
 }
 .remediation-steps .muted { color: var(--muted); }
-.pill {
-    display: inline-block;
-    padding: 0.2rem 0.55rem;
-    margin: 0.15rem 0.25rem 0.15rem 0;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    font-size: 0.78rem;
-    background: var(--bg-subtle);
-}
 
 .rec.rec-is-accepted {
     opacity: 0.72;

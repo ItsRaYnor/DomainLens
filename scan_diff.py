@@ -72,6 +72,9 @@ _FIELDS = [
      lambda s: ", ".join(sorted(
          p.get("name") for p in (s.get("protocols") or [])
          if isinstance(p, dict) and p.get("supported") and p.get("name"))) or None, {}),
+    ("post_quantum", "web", "Post-quantum key exchange on the site",
+     lambda s: {"yes": True, "no": False, "no_tls13": False}.get((s.get("web") or {}).get("state")),
+     {(True, False): WORSE, (False, True): BETTER}),
     ("http_headers", "score", "Security header score", lambda s: s.get("score"), {}),
     ("http_headers", "headers_missing", "Missing security headers",
      lambda s: ", ".join(sorted(s.get("headers_missing") or [])) or None, {}),

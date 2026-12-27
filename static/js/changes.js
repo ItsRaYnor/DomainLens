@@ -26,7 +26,7 @@ function chRow(e) {
         ? `<span>${esc(e.source_text)}</span>`
         : `<span>${esc(e.source_text)}</span>${e.actor ? `<span class="lv-sub">${esc(e.actor)}</span>` : ''}`;
     return `<tr>
-        <td class="nowrap">${esc(lvWhen(e.at))}</td>
+        <td class="nowrap">${esc(whenText(e.at))}</td>
         <td><button type="button" class="lv-toggle" data-filter-q="${esc(e.domain)}" title="Only this domain"><code>${esc(e.domain)}</code></button>
             <a class="lv-sub" href="/monitoring/domains?q=${encodeURIComponent(e.domain)}">In the portfolio</a></td>
         <td>${e.unit ? `<button type="button" class="lv-toggle" data-filter-unit="${esc(String(e.unit_id))}" title="Only this unit">${esc(e.unit)}</button>` : '<span class="muted">—</span>'}</td>

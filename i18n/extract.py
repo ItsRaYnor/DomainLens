@@ -140,11 +140,3 @@ def template_blocks(path):
     return {k: (parser.block_html.get(k, ""), parser.block_parts.get(k, []))
             for k in parser.block_parts}
 
-
-def all_template_units(root):
-    texts, blocks = set(), set()
-    for path in sorted(Path(root, "templates").rglob("*.html")):
-        t, b = template_units(path)
-        texts |= t
-        blocks |= b
-    return texts, blocks

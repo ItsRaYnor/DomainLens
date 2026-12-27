@@ -334,7 +334,9 @@ DomainLens/
 ├── servicenow.py                # ServiceNow Table API incident helper
 ├── osint.py                     # Open-source OSINT collectors
 ├── hubspot_cf.py                # HubSpot behind Cloudflare scanner
+├── credentials_env.py           # Reads a credential: environment first, then the encrypted store
 ├── tls_groups.py                # Key exchange groups, post-quantum, 0-RTT (asked in the TLS protocol)
+├── post_quantum.py              # Post-quantum check: the site and its mail servers
 ├── ncsc_tls.py                  # NCSC-NL TLS Guidelines 2025-05 assessment
 ├── auth.py                      # OAuth2 / OIDC / local users / MFA
 ├── saml_sp.py                   # SAML 2.0 SP (signature-validated)
@@ -379,7 +381,7 @@ The tool offers a REST API:
 }
 ```
 
-Available checks: `whois`, `dns`, `dnssec`, `spf`, `dmarc`, `dkim`, `mta_sts`, `tlsrpt`, `ssl`, `tls_deep`, `ncsc_tls`, `http_headers`, `https_redirect`, `http_deep`, `ipv6`, `blacklist`, `ports`, `osint`, `hubspot_cf`, `security`, `weak_auth`, `js_scan`, `active_scan`, `all`
+Available checks: `whois`, `dns`, `dnssec`, `spf`, `dmarc`, `dkim`, `mta_sts`, `tlsrpt`, `ssl`, `tls_deep`, `ncsc_tls`, `post_quantum`, `http_headers`, `https_redirect`, `http_deep`, `ipv6`, `blacklist`, `ports`, `osint`, `hubspot_cf`, `security`, `weak_auth`, `js_scan`, `active_scan`, `all`
 
 > **Active Vulnerability Scan (`active_scan`)** sends live XSS/open-redirect/SQL-injection test requests to the target. Off by default (`active_scan.enabled=false`) and not included in an `all` scan unless explicitly enabled. Only use this on domains you control yourself or have explicit permission for — never on third-party domains.
 >

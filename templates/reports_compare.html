@@ -59,6 +59,7 @@
     <div id="errorToast" class="toast hidden"></div>
     {% include "partials/footer.html" %}
     <script src="/static/js/i18n.js?v={{ asset_token }}"></script>
+    <script src="/static/js/common.js?v={{ asset_token }}"></script>
     {# Data block, not executable script — the CSP blocks inline <script>. #}
     <script type="application/json" id="pageLocale">{{ locale|tojson }}</script>
     <script src="/static/js/compare.js?v={{ asset_token }}"></script>

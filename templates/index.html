@@ -73,6 +73,7 @@
                             <label class="check-tile"><input type="checkbox" value="ssl" class="check-item"><span class="ct-body"><span class="ct-name">SSL/TLS</span><span class="ct-desc">Certificate details &amp; expiry</span></span></label>
                             <label class="check-tile"><input type="checkbox" value="tls_deep" class="check-item"><span class="ct-body"><span class="ct-name">TLS Scan</span><span class="ct-desc">Qualys-style deep grade (A+ to F)</span></span></label>
                             <label class="check-tile"><input type="checkbox" value="ncsc_tls" class="check-item"><span class="ct-body"><span class="ct-name">NCSC TLS</span><span class="ct-desc">Dutch NCSC TLS 2025 guideline check</span></span></label>
+                            <label class="check-tile"><input type="checkbox" value="post_quantum" class="check-item"><span class="ct-body"><span class="ct-name">Post-quantum</span><span class="ct-desc">Quantum-safe key exchange, web and mail</span></span></label>
                         </div>
                     </div>
 
@@ -301,6 +302,10 @@
                     <h3>NCSC TLS Guidelines 2025-05</h3>
                     <div id="ncscTlsContent"></div>
                 </div>
+                <div class="card" id="postQuantumCard" data-source="post_quantum">
+                    <h3>Post-quantum key exchange</h3>
+                    <div id="postQuantumContent"></div>
+                </div>
                 <div class="card" id="tlsProtocolsCard">
                     <h3>Protocol Support</h3>
                     <div id="tlsProtocolsContent" data-source="tls_deep"></div>
@@ -454,6 +459,7 @@
     {% include 'partials/footer.html' %}
 
     <script src="/static/js/i18n.js?v={{ asset_token }}"></script>
+    <script src="/static/js/common.js?v={{ asset_token }}"></script>
     {# Data block, not executable script — the strict CSP (script-src 'self')
        blocks inline <script>. #}
     <script type="application/json" id="pageLocale">{{ locale|tojson }}</script>

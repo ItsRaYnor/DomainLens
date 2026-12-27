@@ -388,20 +388,3 @@ def link_finding_to_cmdb(finding: dict, *, cfg: dict | None = None) -> dict:
     result["linked_at"] = datetime.now(timezone.utc).isoformat()
     return result
 
-
-def list_vulnerable_items_for_ci(ci_sys_id: str, *, cfg: dict | None = None, limit: int = 50) -> list[dict]:
-    """GET Vulnerable Items for a CI (sysparm_query=cmdb_ci=<sys_id>)."""
-    cfg = cfg or cmdb_config()
-    if not cfg.get("configured") or not ci_sys_id:
-        return []
-    try:
-        return sn_get(
-            cfg,
-            cfg["vuln_item_table"],
-            query=f"cmdb_ci={ci_sys_id}",
-            fields="sys_id,number,short_description,state,risk_score,vulnerability,source_id",
-            limit=limit,
-        )
-    except Exception as exc:
-        log.warning("List VIs for CI failed: %s", exc)
-        return []

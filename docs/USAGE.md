@@ -25,7 +25,7 @@ curl -s -X POST http://127.0.0.1:5000/api/scan \
   -d '{"domain":"example.com","checks":["dns","tls_deep","ncsc_tls","http_headers"]}'
 ```
 
-Available checks: `whois`, `dns`, `dnssec`, `spf`, `dmarc`, `dkim`, `mta_sts`, `tlsrpt`, `ssl`, `tls_deep`, `ncsc_tls`, `http_headers`, `https_redirect`, `http_deep`, `ipv6`, `blacklist`, `ports`, `osint`, `hubspot_cf`, `weak_auth`, `all`.
+Available checks: `whois`, `dns`, `dnssec`, `spf`, `dmarc`, `dkim`, `mta_sts`, `tlsrpt`, `ssl`, `tls_deep`, `ncsc_tls`, `post_quantum`, `http_headers`, `https_redirect`, `http_deep`, `ipv6`, `blacklist`, `ports`, `osint`, `hubspot_cf`, `weak_auth`, `all`.
 
 ### Printable report
 
@@ -69,6 +69,11 @@ exchange** (a hybrid group with ML-KEM), every group it accepts in TLS 1.3, whet
 and two extensions in TLS 1.2. The scan sends a ClientHello without a key and reads which group the
 server asks for, so it needs no post-quantum support itself. "Not measured" means the server gave
 no usable answer.
+
+**Post-quantum** is also a check of its own, with a tile in the overview. It asks the site and up to
+five mail servers (over STARTTLS on port 25, without sending a message), and can be run or monitored
+alone. It answers yes, no or in part. There is no score: how far a migration is depends on systems a
+scan cannot see. A "no" does not lower the rating.
 
 ### Web security & CSP
 

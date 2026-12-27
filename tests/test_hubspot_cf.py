@@ -23,7 +23,7 @@ class HubspotCloudflareTests(unittest.TestCase):
         fake.history = []
 
         with mock.patch("hubspot_cf.requests.get", return_value=fake):
-            with mock.patch("hubspot_cf._cname_chain", return_value=["cdn.example.net"]):
+            with mock.patch("hubspot_cf.cname_chain", return_value=["cdn.example.net"]):
                 with mock.patch("hubspot_cf.socket.gethostbyname", return_value="1.2.3.4"):
                     with mock.patch("hubspot_cf._probe_paths", return_value=[]):
                         result = hubspot_cf.scan_hubspot_cloudflare("example.com")

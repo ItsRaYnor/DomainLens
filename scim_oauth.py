@@ -11,6 +11,8 @@ from typing import Optional
 
 import jwt  # PyJWT
 
+from credentials_env import managed_secret
+
 log = logging.getLogger("domainlens.scim_oauth")
 
 SCIM_SCOPE = "scim"
@@ -56,25 +58,8 @@ def oauth_client_id() -> str:
     ).strip()
 
 
-def _managed_secret(*env_names):
-    """Resolve a credential: environment first, then the encrypted store.
-
-    Falls back to a plain environment read if the settings package is
-    unavailable, so this can never be the reason an integration breaks.
-    """
-    try:
-        from settings import api_keys
-        return api_keys.resolve_first(*env_names)
-    except Exception:
-        for name in env_names:
-            value = (os.environ.get(name) or "").strip()
-            if value:
-                return value
-        return ""
-
-
 def oauth_client_secret() -> str:
-    return _managed_secret(
+    return managed_secret(
         "SCIM_CLIENT_SECRET", "AZURE_CLIENT_SECRET", "OAUTH_CLIENT_SECRET")
 
 
@@ -83,7 +68,7 @@ def oauth_client_configured() -> bool:
 
 
 def legacy_bearer_token() -> str:
-    return _managed_secret("SCIM_BEARER_TOKEN", "SCIM_TOKEN")
+    return managed_secret("SCIM_BEARER_TOKEN", "SCIM_TOKEN")
 
 
 def legacy_bearer_configured() -> bool:

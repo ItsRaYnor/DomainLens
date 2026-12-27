@@ -2,12 +2,7 @@
 (function () {
     function $(id) { return document.getElementById(id); }
 
-    // Quotes too: the result also goes inside attribute values.
-    function esc(value) {
-        return String(value === null || value === undefined ? '' : value)
-            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-    }
+    const esc = escapeHtml;
 
     // Same contract as the other pages: an HTTP status is not a network
     // error, and a server that has not been restarted since a route was

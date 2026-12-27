@@ -22,7 +22,31 @@
   "Update the TLS library, or switch renegotiation off.": "Werk de TLS-bibliotheek bij of zet heronderhandeling uit.",
   "Extended master secret not supported": "Extended master secret wordt niet ondersteund",
   "In TLS 1.2 the server does not support extended_master_secret (RFC 7627), which ties the keys to the connection they were made for. NCSC 2025-05 (section 4.1) asks for it.": "In TLS 1.2 ondersteunt de server extended_master_secret (RFC 7627) niet. Die extensie koppelt de sleutels aan de verbinding waarvoor ze zijn gemaakt. NCSC 2025-05 (paragraaf 4.1) vraagt erom.",
-  "Update the TLS library, or offer TLS 1.3 only: there it is built in.": "Werk de TLS-bibliotheek bij of bied alleen TLS 1.3 aan: daar zit het ingebouwd."
+  "Update the TLS library, or offer TLS 1.3 only: there it is built in.": "Werk de TLS-bibliotheek bij of bied alleen TLS 1.3 aan: daar zit het ingebouwd.",
+  "Post-quantum key exchange": "Post-quantum sleuteluitwisseling",
+  "Quantum-safe key exchange, web and mail": "Quantumveilige sleuteluitwisseling, web en mail",
+  "Whether the connection stays secret when somebody records it now and has a quantum computer later. A \"No\" does not lower the rating.": "Of de verbinding geheim blijft als iemand haar nu opneemt en later een quantumcomputer heeft. Een \"Nee\" verlaagt de rating niet.",
+  "Website": "Website",
+  "Offered": "Aangeboden",
+  "No: this server has no TLS 1.3": "Nee: deze server heeft geen TLS 1.3",
+  "Not applicable: no encryption offered": "Niet van toepassing: geen versleuteling aangeboden",
+  "The mail servers could not be looked up in DNS.": "De mailservers konden niet in DNS worden opgezocht.",
+  "This domain has no mail servers.": "Dit domein heeft geen mailservers.",
+  "Many networks block port 25, which a mail server is asked on. Then it is not measured.": "Veel netwerken blokkeren poort 25, de poort van een mailserver. Dan is het niet gemeten.",
+  "No server gave a usable answer.": "Geen enkele server gaf een bruikbaar antwoord.",
+  "Web: yes": "Web: ja",
+  "Web: no": "Web: nee",
+  "Web: not measured": "Web: niet gemeten",
+  "Mail: yes": "Mail: ja",
+  "Mail: no": "Mail: nee",
+  "Mail: in part": "Mail: deels",
+  "Mail: not measured": "Mail: niet gemeten",
+  "Post-quantum key exchange on the site": "Post-quantum sleuteluitwisseling op de site",
+  "Mail servers without post-quantum key exchange": "Mailservers zonder post-quantum sleuteluitwisseling",
+  "With a mail provider this is the provider's to switch on: ask when it is planned. On a server of your own, use a TLS library with ML-KEM (OpenSSL 3.5 or newer).": "Bij een mailprovider moet de provider dit aanzetten: vraag wanneer dat gepland staat. Gebruik op een eigen server een TLS-bibliotheek met ML-KEM (OpenSSL 3.5 of nieuwer).",
+  "Run the Post-quantum check again.": "Voer de check Post-quantum opnieuw uit.",
+  "Post-quantum": "Post-quantum",
+  "Server": "Server"
  },
  "patterns": [
   [
@@ -32,6 +56,10 @@
   [
    "In\\ TLS\\ 1\\.3\\ the\\ server\\ accepts\\ (.+?)\\.\\ NCSC\\ 2025\\-05\\ \\(Table\\ 7\\)\\ rates\\ this\\ To\\ be\\ phased\\ out\\.\\ Many\\ servers\\ offer\\ it\\ because\\ their\\ TLS\\ library\\ does\\ so\\ by\\ default\\.",
    "In TLS 1.3 accepteert de server $1. NCSC 2025-05 (tabel 7) beoordeelt dit als Uit te faseren. Veel servers bieden dit aan omdat hun TLS-bibliotheek dat standaard doet."
+  ],
+  [
+   "Not\\ offered\\ by\\ (.+?)\\.\\ Mail\\ on\\ its\\ way\\ to\\ this\\ domain\\ can\\ be\\ recorded\\ and\\ decrypted\\ later,\\ once\\ a\\ quantum\\ computer\\ can\\ break\\ the\\ current\\ key\\ exchange\\.",
+   "Niet aangeboden door $1. Mail die onderweg is naar dit domein kan worden opgenomen en later ontsleuteld, zodra een quantumcomputer de huidige sleuteluitwisseling kan breken."
   ]
  ]
 }

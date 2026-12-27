@@ -148,6 +148,7 @@
     </main>
 
     <script src="/static/js/i18n.js?v={{ asset_token }}"></script>
+    <script src="/static/js/common.js?v={{ asset_token }}"></script>
     {# Data block, not executable script — the strict CSP (script-src 'self')
        blocks inline <script>, which is why i18n never initialised here. #}
     <script type="application/json" id="pageLocale">{{ locale|tojson }}</script>

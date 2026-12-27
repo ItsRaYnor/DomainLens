@@ -158,6 +158,7 @@
     <div id="errorToast" class="toast hidden"></div>
     {% include "partials/footer.html" %}
     <script src="/static/js/i18n.js?v={{ asset_token }}"></script>
+    <script src="/static/js/common.js?v={{ asset_token }}"></script>
     <script type="application/json" id="pageLocale">{{ locale|tojson }}</script>
     <script type="application/json" id="orgCanEdit">{{ (can_edit and true or false)|tojson }}</script>
     <script src="/static/js/lookup.js?v={{ asset_token }}"></script>

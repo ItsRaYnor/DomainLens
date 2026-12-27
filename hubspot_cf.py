@@ -53,7 +53,8 @@ def _safe_error(exc):
     return net_errors.describe(exc)
 
 
-def _cname_chain(domain):
+def cname_chain(domain):
+    """The targets of a CNAME, followed for ten hops at most."""
     chain = []
     current = domain
     for _ in range(10):
@@ -303,8 +304,8 @@ def scan_hubspot_cloudflare(domain):
         "final_url": None,
     }
 
-    cname_chain = _cname_chain(domain)
-    result["cname_chain"] = cname_chain
+    chain = cname_chain(domain)
+    result["cname_chain"] = chain
 
     try:
         resolved_ip = socket.gethostbyname(domain)
@@ -342,7 +343,7 @@ def scan_hubspot_cloudflare(domain):
         body = ""
 
     cf = _detect_cloudflare(headers_lc, cookie_blob, resolved_ip)
-    hs = _detect_hubspot(headers_lc, cookie_blob, body, cname_chain)
+    hs = _detect_hubspot(headers_lc, cookie_blob, body, chain)
     path_probes = _probe_paths(domain, headers_lc) if (hs["detected"] or cf["detected"]) else []
     findings = _build_findings(cf, hs, headers_lc, path_probes, resp.status_code)
 

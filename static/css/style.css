@@ -535,6 +535,8 @@ main {
 }
 
 .data-table td { word-break: break-all; }
+/* Words and host names: break a name that does not fit, not every word. */
+.pq-table td { word-break: normal; overflow-wrap: anywhere; }
 
 /* A table with a header row (a row of two or more th) is read column by
    column. The 28% above is for a label beside its value; on a header row
@@ -739,14 +741,7 @@ main {
     text-decoration: underline;
 }
 
-.ncsc-findings {
-    margin-top: 1rem;
-}
 
-.ncsc-findings h4 {
-    margin: 0 0 0.5rem;
-    font-size: 0.95rem;
-}
 
 .cipher-table th {
     width: auto !important;
@@ -1266,21 +1261,7 @@ main {
     gap: 0.6rem;
 }
 
-.monitor-item {
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 0.8rem 0.9rem;
-    display: flex;
-    gap: 0.75rem;
-    justify-content: space-between;
-    align-items: flex-start;
-}
 
-.monitor-main {
-    min-width: 0;
-    flex: 1;
-}
 
 .monitor-name {
     font-weight: 600;
@@ -1293,31 +1274,9 @@ main {
     word-break: break-word;
 }
 
-.monitor-actions {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-}
 
-.monitor-actions button {
-    padding: 0.35rem 0.6rem;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border);
-    background: transparent;
-    color: var(--text-muted);
-    cursor: pointer;
-    font-size: 0.78rem;
-}
 
-.monitor-actions button:hover {
-    color: var(--text);
-    border-color: var(--accent);
-}
 
-.monitor-actions .danger:hover {
-    color: var(--red);
-    border-color: var(--red-line);
-}
 
 .monitor-status-box {
     padding: 0.85rem 0.95rem;
@@ -1651,8 +1610,6 @@ footer, .app-footer {
     .tls-grade-section { flex-direction: column; align-items: flex-start; }
     .proto-grid { grid-template-columns: 1fr; }
     .inline-fields { grid-template-columns: 1fr; }
-    .monitor-item { flex-direction: column; }
-    .monitor-actions { width: 100%; flex-direction: row; flex-wrap: wrap; }
 }
 
 /* Commit chip: the version only moves on a release, so the short commit is
@@ -1829,7 +1786,6 @@ footer, .app-footer {
     box-shadow: inset 0 -3px 0 var(--marker);
 }
 .nav-admin.current { box-shadow: inset 0 -3px 0 var(--marker); }
-.nav-admin-label { display: none; }
 
 .subnav-wrap { border-top: 1px solid rgba(127, 127, 127, .18); }
 .subnav {
@@ -2163,16 +2119,13 @@ button.score-item:hover::after { color: var(--accent); }
     }
     .tab-group > .tab.active { border-color: var(--accent); background: var(--accent-glow); }
 
-    .history-item,
-    .monitor-item { flex-direction: column; align-items: flex-start; gap: .5rem; }
+    .history-item { flex-direction: column; align-items: flex-start; gap: .5rem; }
     /* Stacked, the name is as wide as its text unless told otherwise, and
        ran out of the card instead of wrapping. */
     .history-main { width: 100%; }
     .history-domain { white-space: normal; overflow-wrap: anywhere; }
-    .history-item-actions,
-    .monitor-actions { width: 100%; }
-    .history-item-actions button,
-    .monitor-actions button { flex: 1 1 auto; }
+    .history-item-actions { width: 100%; }
+    .history-item-actions button { flex: 1 1 auto; }
 }
 
 /* Tap targets: a 32px button is fine with a mouse and a coin toss with a
@@ -2536,22 +2489,7 @@ button.score-item:hover::after { color: var(--accent); }
     color: var(--orange);
 }
 
-.discovered-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-}
 
-.discovered-list li {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    align-items: center;
-    word-break: break-all;
-}
 
 .inline-role {
     display: inline-flex;
@@ -2567,10 +2505,6 @@ button.score-item:hover::after { color: var(--accent); }
     margin-bottom: 1rem;
 }
 
-.integrations-table code {
-    font-size: 0.82rem;
-    white-space: nowrap;
-}
 
 /* Optional API key management on the admin settings page. */
 .key-protection {
@@ -2740,7 +2674,6 @@ button.score-item:hover::after { color: var(--accent); }
 .portfolio-tile.tile-bad .portfolio-tile-value { color: var(--red); }
 .portfolio-tile.tile-warn { background: var(--orange-bg); }
 .portfolio-tile.tile-warn .portfolio-tile-value { color: var(--orange); }
-.portfolio-bulk { border-top: 1px solid var(--border); padding-top: 0.5rem; }
 .portfolio-table td:nth-child(4) { white-space: normal; min-width: 6.5rem; }
 #pfImportInput { width: 100%; margin: 0.5rem 0; }
 .portfolio-table th { width: auto; }
@@ -2758,7 +2691,6 @@ button.score-item:hover::after { color: var(--accent); }
 .portfolio-table .pf-contact { margin-top: 0.4rem; }
 .portfolio-table .pf-contact .contact-pick { display: flex; }
 .portfolio-table td.pf-row-actions { width: 1%; }
-.portfolio-table .pf-check { margin-top: 0.35rem; }
 .pf-count-warn { color: var(--orange); }
 /* A long domain breaks after a dot or a hyphen (portfolio.js puts the
    break points there), never inside a word: kept on one line, one long
@@ -2841,7 +2773,6 @@ button.score-item:hover::after { color: var(--accent); }
     .org-manage-table th:nth-child(6) { width: 9rem; }
 }
 .org-manage-table input, .org-manage-table select { width: 100%; min-width: 0; box-sizing: border-box; }
-.monitor-unit-heading { margin: 1rem 0 0.35rem; font-size: 0.85rem; color: var(--text-muted); }
 .monitor-unit-select { max-width: 11rem; }
 .scan-unit { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.25rem 0 1rem; font-size: 0.88rem; }
 

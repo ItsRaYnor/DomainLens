@@ -8,11 +8,7 @@
 (function (global) {
     'use strict';
 
-    function esc(value) {
-        return String(value == null ? '' : value)
-            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-    }
+    const esc = escapeHtml;
 
     function row(label, html) {
         return html ? `<tr><th>${esc(label)}</th><td>${html}</td></tr>` : '';

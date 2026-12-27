@@ -103,14 +103,14 @@ class ManagedCredentialTests(unittest.TestCase):
         importlib.reload(servicenow)
         self.api_keys.set_key("SERVICENOW_USER", "sn-user", db=self.db)
         self.api_keys.set_key("SERVICENOW_PASSWORD", "sn-pass", db=self.db)
-        self.assertEqual(servicenow._managed_secret("SERVICENOW_USER"), "sn-user")
-        self.assertEqual(servicenow._managed_secret("SERVICENOW_PASSWORD"), "sn-pass")
+        self.assertEqual(servicenow.managed_secret("SERVICENOW_USER"), "sn-user")
+        self.assertEqual(servicenow.managed_secret("SERVICENOW_PASSWORD"), "sn-pass")
 
     def test_insightvm_reads_stored_credentials(self):
         import insightvm
         importlib.reload(insightvm)
         self.api_keys.set_key("RAPID7_API_KEY", "r7-key", db=self.db)
-        self.assertEqual(insightvm._managed_secret("RAPID7_API_KEY"), "r7-key")
+        self.assertEqual(insightvm.managed_secret("RAPID7_API_KEY"), "r7-key")
 
     def test_scim_oauth_reads_stored_credentials(self):
         import scim_oauth
@@ -123,7 +123,7 @@ class ManagedCredentialTests(unittest.TestCase):
         importlib.reload(servicenow)
         self.api_keys.set_key("SERVICENOW_PASSWORD", "from-db", db=self.db)
         os.environ["SERVICENOW_PASSWORD"] = "from-env"
-        self.assertEqual(servicenow._managed_secret("SERVICENOW_PASSWORD"), "from-env")
+        self.assertEqual(servicenow.managed_secret("SERVICENOW_PASSWORD"), "from-env")
 
     # --- status output ---
 

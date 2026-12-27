@@ -15,14 +15,6 @@ function lvDaysAgo(n) {
     return d.toISOString().slice(0, 10);
 }
 
-// Local time, the way the rest of the app shows a moment.
-function lvWhen(iso) {
-    if (!iso) return '';
-    const d = new Date(iso);
-    return Number.isNaN(d.getTime()) ? String(iso)
-        : d.toLocaleString(DomainLensI18n.dateLocale(), { dateStyle: 'medium', timeStyle: 'short' });
-}
-
 // State <-> address. Sets are written as comma lists; empty values are left out.
 function lvRead(keys, sets) {
     const params = new URLSearchParams(location.search);

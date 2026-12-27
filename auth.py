@@ -23,6 +23,7 @@ from flask.sessions import SecureCookieSessionInterface
 
 import db
 import roles
+from credentials_env import managed_secret
 
 log = logging.getLogger("domainlens.auth")
 
@@ -172,23 +173,6 @@ def _settings_section(name: str) -> dict:
         return {}
 
 
-def _managed_secret(*env_names):
-    """Resolve a credential: environment first, then the encrypted store.
-
-    Falls back to a plain environment read if the settings package is
-    unavailable, so this can never be the reason an integration breaks.
-    """
-    try:
-        from settings import api_keys
-        return api_keys.resolve_first(*env_names)
-    except Exception:
-        for name in env_names:
-            value = (os.environ.get(name) or "").strip()
-            if value:
-                return value
-        return ""
-
-
 def oauth_config() -> dict:
     raw = _settings_section("auth_oauth")
     provider = (raw.get("provider") or os.environ.get("OAUTH_PROVIDER") or "oidc").strip().lower()
@@ -201,7 +185,7 @@ def oauth_config() -> dict:
         or os.environ.get("OAUTH_CLIENT_ID")
         or ""
     ).strip()
-    client_secret = _managed_secret("AZURE_CLIENT_SECRET", "OAUTH_CLIENT_SECRET")
+    client_secret = managed_secret("AZURE_CLIENT_SECRET", "OAUTH_CLIENT_SECRET")
     redirect_uri = (
         os.environ.get("AZURE_REDIRECT_URI")
         or os.environ.get("OAUTH_REDIRECT_URI")

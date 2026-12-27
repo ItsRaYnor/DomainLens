@@ -49,10 +49,13 @@ GROUPS = {
     0x0100: ("ffdhe2048", INSUFFICIENT),
 }
 POST_QUANTUM = (0x11EC, 0x11EB, 0x11ED)
+NO_STARTTLS = "no STARTTLS"
 
 # handshake_failure and insufficient_security: "none of these".
 _REFUSED = (40, 71)
 _RETRY_RANDOM = bytes.fromhex("cf21ad74e59a6111be1d8c021e65b891c2a211167abb8c5e079e09e2c8a8339c")
+# RFC 8446 4.1.3: how a server says it knows TLS 1.3 while it answers in 1.2.
+_DOWNGRADE = b"DOWNGRD\x01"
 _SIGNATURES = (0x0403, 0x0503, 0x0603, 0x0807, 0x0808, 0x0804, 0x0805, 0x0806,
                0x0809, 0x080A, 0x080B, 0x0401, 0x0501, 0x0601, 0x0203, 0x0201)
 _SUITES_13 = (0x1302, 0x1303, 0x1301, 0x1304)
@@ -108,7 +111,7 @@ def _read(sock, size):
 
 
 def _parse_server_hello(body):
-    """{retry, extensions} from the body of a ServerHello."""
+    """{retry, extensions, knows_tls13} from the body of a ServerHello."""
     random, at = body[2:34], 34
     at += 1 + body[at] + 3                      # session id, suite, compression
     ext, end = {}, at + 2 + int.from_bytes(body[at:at + 2], "big")
@@ -117,15 +120,46 @@ def _parse_server_hello(body):
         kind, size = int.from_bytes(body[at:at + 2], "big"), int.from_bytes(body[at + 2:at + 4], "big")
         ext[kind] = body[at + 4:at + 4 + size]
         at += 4 + size
-    return {"retry": random == _RETRY_RANDOM, "extensions": ext}
+    return {"retry": random == _RETRY_RANDOM, "extensions": ext, "knows_tls13": random[24:] == _DOWNGRADE}
 
 
-def ask(domain, port, groups, tls13=True, timeout=6):
+def _smtp_reply(sock):
+    """One reply of a mail server; the code, and its text in capitals."""
+    data = b""
+    while len(data) < 16384:
+        data += _read(sock, 1)
+        if data.endswith(b"\n"):
+            last = data.splitlines()[-1]
+            if last[:3].isdigit() and last[3:4] != b"-":
+                return int(last[:3]), data.upper()
+    raise ConnectionError("endless reply")
+
+
+def _start_tls(sock):
+    """Bring a mail connection to the point where TLS begins; False when the
+    server does not offer that. No message is started."""
+    if _smtp_reply(sock)[0] != 220:
+        raise ConnectionError("not ready")
+    sock.sendall(b"EHLO [127.0.0.1]\r\n")
+    code, text = _smtp_reply(sock)
+    if code != 250:
+        raise ConnectionError("EHLO refused")
+    if b"STARTTLS" not in text:
+        return False
+    sock.sendall(b"STARTTLS\r\n")
+    if _smtp_reply(sock)[0] != 220:
+        raise ConnectionError("STARTTLS refused")
+    return True
+
+
+def ask(domain, port, groups, tls13=True, timeout=6, starttls=False):
     """The first thing the server says: ("hello", {...}), ("alert", number), or
     ("none", reason) when it said nothing that can be read."""
     try:
         with socket.create_connection((domain, port), timeout=timeout) as sock:
             sock.settimeout(timeout)
+            if starttls and not _start_tls(sock):
+                return "none", NO_STARTTLS
             sock.sendall(client_hello(domain, groups, tls13))
             message = b""
             for _ in range(8):
@@ -147,7 +181,7 @@ def ask(domain, port, groups, tls13=True, timeout=6):
         return "none", type(exc).__name__
 
 
-def _selected(answer):
+def selected(answer):
     """The group a TLS 1.3 answer asks for, or None when it asks for none."""
     kind, hello = answer
     if kind != "hello" or not hello["retry"]:
@@ -166,7 +200,7 @@ def accepted_groups(domain, port=443, timeout=6):
         answer = ask(domain, port, left, timeout=timeout)
         if answer[0] == "none":                 # once more: one lost packet is not an answer
             answer = ask(domain, port, left, timeout=timeout)
-        group = _selected(answer)
+        group = selected(answer)
         if group in left:
             found.append(group)
             left.remove(group)

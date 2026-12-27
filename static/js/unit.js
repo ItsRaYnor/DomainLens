@@ -15,11 +15,6 @@ function unitRating(p) {
         : '<span class="muted">Not scanned</span>';
 }
 
-function unitWhen(iso) {
-    const d = new Date(iso);
-    return isNaN(d) ? '' : d.toLocaleString(DomainLensI18n.dateLocale(), { dateStyle: 'medium', timeStyle: 'short' });
-}
-
 function unitKpis(d) {
     const k = d.kpis, reg = (d.totals && d.totals.registration) || {}, sec = (d.totals && d.totals.security) || {};
     const kpi = (value, label, sub, cls) => `<div class="mgmt-kpi ${cls || ''}"><div class="value">${value}</div>`
@@ -93,7 +88,7 @@ function unitRender(d) {
         : '<p class="muted">No open findings of medium severity or worse.</p>';
 
     $('unitEvents').innerHTML = d.events.length
-        ? d.events.map(e => `<li><span><span class="muted">${esc(unitWhen(e.at))}</span> `
+        ? d.events.map(e => `<li><span><span class="muted">${esc(whenText(e.at))}</span> `
             + `<span class="chip-kind">${e.kind === 'security' ? 'Security' : 'Registration'}</span> ${esc(e.detail)}</span></li>`).join('')
         : '<li class="muted">No changes yet.</li>';
 }

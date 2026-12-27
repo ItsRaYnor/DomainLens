@@ -80,7 +80,7 @@ class NotDelegatedScanTests(EnterpriseAppTestCase):
             data = self.client.post("/api/scan", json={"domain": "gone.example"}).get_json()
         self.assertEqual(1, len(data["recommendations"]))
         self.assertEqual({"weak_auth": None, "blacklist": None, "ipv6_mail": None,
-                          "dkim": None, "mta_sts": None, "tlsrpt": None}, data["overview"])
+                          "dkim": None, "mta_sts": None, "tlsrpt": None, "post_quantum": None}, data["overview"])
 
 
 def _chain_nxdomain(name, target):

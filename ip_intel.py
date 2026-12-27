@@ -175,8 +175,3 @@ def reverse_dns(ip):
 
 _ASN_RE = re.compile(r"AS(\d+)", re.I)
 
-
-def asn_from_geo(geo):
-    """Extract a bare AS number from ip-api's 'AS15169 Google LLC' string."""
-    match = _ASN_RE.search(str((geo or {}).get("asn") or ""))
-    return match.group(1) if match else None

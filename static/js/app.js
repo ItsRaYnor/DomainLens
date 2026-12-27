@@ -21,17 +21,6 @@ function updateResultsTitle(domain) {
     if (el) el.textContent = t('results.title', { domain: domain || '' });
 }
 
-// ===== Helpers =====
-function escapeHtml(str) {
-    if (str === null || str === undefined) return '';
-    return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-}
-
 function $(id) { return document.getElementById(id); }
 
 function showError(msg) {
@@ -74,16 +63,6 @@ function handleAuthFailure(resp, data) {
         return true;
     }
     return false;
-}
-
-// ===== Event Listeners (no inline handlers) =====
-// Bind only when the element is on this page. app.js is shared by the scan
-// page, monitoring and reports, so a missing node is normal — and one
-// unguarded lookup used to throw and silently kill every binding after it.
-function on(id, event, handler) {
-    const el = $(id);
-    if (el) el.addEventListener(event, handler);
-    return el;
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -739,6 +718,7 @@ function renderResults(data) {
     renderSsl(data.ssl);
     renderTlsDeep(data.tls_deep, data.ncsc_tls);
     renderNcscTls(data.ncsc_tls);
+    renderPostQuantum(data.post_quantum);
     renderCipherSuites(data.tls_deep, data.ncsc_tls);
     renderHttpsRedirect(data.https_redirect);
     renderHeaders(data.http_headers);
@@ -800,7 +780,7 @@ function hideChecksNotRun(data) {
 // ===== Score Overview =====
 // The result key behind each server-decided tile; a tile whose check did not
 // run has no verdict to show.
-const OVERVIEW_SOURCES = { ipv6_mail: 'ipv6', blacklist: 'blacklist', weak_auth: 'weak_auth', dkim: 'dkim', mta_sts: 'mta_sts', tlsrpt: 'tlsrpt' };
+const OVERVIEW_SOURCES = { ipv6_mail: 'ipv6', blacklist: 'blacklist', weak_auth: 'weak_auth', dkim: 'dkim', mta_sts: 'mta_sts', tlsrpt: 'tlsrpt', post_quantum: 'post_quantum' };
 
 function renderScoreOverview(data) {
     const grid = $('scoreGrid');
@@ -827,6 +807,7 @@ function renderScoreOverview(data) {
           state: data.tls_deep && !data.tls_deep.grade ? 'not_tested' : undefined,
           note: data.tls_deep && !data.tls_deep.grade ? ((data.tls_deep.warnings || [])[0] || data.tls_deep.error) : undefined },
         { label: 'NCSC TLS', src: 'ncsc_tls', pass: data.ncsc_tls?.pass === true, warn: data.ncsc_tls?.success && data.ncsc_tls?.overall_level === 'phased_out' },
+        fromOverview('Post-quantum', 'post_quantum', { pass: undefined }),
         {
             label: 'Cipher order', src: 'tls_deep', at: 'tlsCipherCard',
             pass: !data.tls_deep?.cipher_order ? undefined :
@@ -872,6 +853,8 @@ function renderScoreOverview(data) {
         pass: ['badge-pass', 'Pass'],
         fail: ['badge-fail', 'Fail'],
         context: ['badge-warn', 'Context'],
+        partial: ['badge-info', 'Partial'],
+        absent: ['badge-info', 'No'],
         not_tested: ['badge-info', 'Not tested'],
         not_applicable: ['badge-info', 'Not applicable'],
     };
@@ -1706,6 +1689,41 @@ function renderKeyExchange(kx) {
         html += row('Secure renegotiation (TLS 1.2):', yes(kx.secure_renegotiation));
     }
     return html;
+}
+
+// ===== Post-quantum =====
+const PQ_STATES = {
+    yes: ['badge-pass', 'Yes'],
+    no: ['badge-info', 'No'],
+    no_tls13: ['badge-info', 'No: this server has no TLS 1.3'],
+    no_starttls: ['badge-info', 'Not applicable: no encryption offered'],
+    unmeasured: ['badge-info', 'Not measured'],
+};
+
+function renderPostQuantum(data) {
+    const el = $('postQuantumContent');
+    if (!el || !data) return;
+    if (!data.web) {
+        el.innerHTML = `<p class="status status-warn">${escapeHtml(data.error || 'Not measured')}</p>`;
+        return;
+    }
+    const line = (name, r) => {
+        const [cls, text] = PQ_STATES[r.state] || PQ_STATES.unmeasured;
+        return `<tr><td>${name}</td><td><span class="badge ${cls}">${text}</span>`
+            + (r.group ? ` <code>${escapeHtml(r.group)}</code>` : '') + '</td></tr>';
+    };
+    const mail = data.mail || [];
+    let html = '<p class="ct-desc">Whether the connection stays secret when somebody records it now and has a quantum computer later. '
+        + 'A "No" does not lower the rating.</p><table class="data-table pq-table"><tbody>'
+        + line('Website', data.web)
+        + mail.map(m => line(`<span class="cell-host" translate="no">${escapeHtml(m.host)}</span>`, m)).join('')
+        + '</tbody></table>';
+    if (data.mail_known === false) html += '<p class="muted">The mail servers could not be looked up in DNS.</p>';
+    else if (!mail.length) html += '<p class="muted">This domain has no mail servers.</p>';
+    if (mail.some(m => m.state === 'unmeasured')) {
+        html += '<p class="muted">Many networks block port 25, which a mail server is asked on. Then it is not measured.</p>';
+    }
+    el.innerHTML = html;
 }
 
 function renderNcscTls(data) {
@@ -3751,13 +3769,6 @@ async function loadRapid7Imports() {
     } catch (err) {
         list.innerHTML = `<p class="status status-fail">${escapeHtml(t('errors.network'))}</p>`;
     }
-}
-
-function formatCacheAge(seconds) {
-    const n = Number(seconds) || 0;
-    if (n < 3600) return `${Math.max(1, Math.round(n / 60))} min`;
-    const hours = n / 3600;
-    return hours < 24 ? `${Math.round(hours)} h` : `${Math.round(hours / 24)} d`;
 }
 
 function cacheNote(section) {

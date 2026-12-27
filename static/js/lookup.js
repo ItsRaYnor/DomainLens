@@ -4,13 +4,7 @@
 
 function $(id) { return document.getElementById(id); }
 
-// Quotes too: the result also goes inside attribute values (title="…"),
-// where a " from a mail's link or file name would end the attribute.
-function esc(value) {
-    return String(value === null || value === undefined ? '' : value)
-        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-}
+const esc = escapeHtml;
 
 // Every fetch on these pages used to end in a bare "Network error", which
 // is the one thing it usually is not: a 404 from a server that has not been
@@ -366,13 +360,6 @@ function downloadDossier() {
 }
 
 // ===== DNS record (same behaviour as the panel it replaces) =====
-
-function formatCacheAge(seconds) {
-    const n = Number(seconds) || 0;
-    if (n < 3600) return `${Math.max(1, Math.round(n / 60))} min`;
-    const hours = n / 3600;
-    return hours < 24 ? `${Math.round(hours)} h` : `${Math.round(hours / 24)} d`;
-}
 
 let dnsResolverOptions = [];
 let dnsCustomResolvers = [];

@@ -251,22 +251,13 @@ def _finding(fid, severity, title, detail, level=None, fix=None, retest=None):
     return item
 
 
-def _severity_for_level(level: str) -> str:
-    return {
-        LEVEL_INSUFFICIENT: "critical",
-        LEVEL_PHASED_OUT: "medium",
-        LEVEL_SUFFICIENT: "low",
-        LEVEL_GOOD: "info",
-    }.get(level, "medium")
-
-
 # Table 3, under the names OpenSSL prints.
 _LISTED_CURVES = frozenset((
     "prime256v1", "secp256r1", "secp384r1", "secp521r1", "secp224r1",
     "brainpoolP256r1", "brainpoolP384r1", "brainpoolP512r1",
 ))
 
-_GROUPS_FIX = (
+GROUPS_FIX = (
     "Nginx: `ssl_ecdh_curve X25519MLKEM768:X25519:secp256r1:secp384r1;`. "
     "Apache: `SSLOpenSSLConfCmd Groups X25519MLKEM768:X25519:secp256r1:secp384r1`. "
     "X25519MLKEM768 needs OpenSSL 3.5 or newer; with an older one leave that name out, or the "
@@ -295,7 +286,7 @@ def _assess_key_exchange(kx: dict) -> tuple[list, list]:
                 f"Key exchange group rated {word}",
                 f"In TLS 1.3 the server accepts {', '.join(names)}. NCSC 2025-05 (Table 7) rates this {word}. "
                 "Many servers offer it because their TLS library does so by default.",
-                level, _GROUPS_FIX,
+                level, GROUPS_FIX,
                 retest="Re-run DomainLens SSL/TLS and confirm that only X25519, secp and MLKEM groups are listed.",
             ))
     if kx.get("post_quantum") is False:
@@ -306,7 +297,7 @@ def _assess_key_exchange(kx: dict) -> tuple[list, list]:
             "Traffic recorded today can be decrypted later, once a quantum computer can break the current key "
             "exchange. NCSC 2025-05 rates only the hybrid groups with ML-KEM as Good. This matters most for "
             "data that has to stay secret for years.",
-            LEVEL_SUFFICIENT, _GROUPS_FIX,
+            LEVEL_SUFFICIENT, GROUPS_FIX,
             retest="Re-run DomainLens SSL/TLS and confirm that a group with MLKEM is listed.",
         ))
     if kx.get("early_data") is True:

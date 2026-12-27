@@ -27,7 +27,7 @@ function evRow(e) {
     ].filter(Boolean).join('<br>');
     return `<tr data-id="${esc(String(e.id))}">
         ${ev.canEdit ? `<td><input type="checkbox" class="ev-select" value="${esc(String(e.id))}" aria-label="Select this event"></td>` : ''}
-        <td class="nowrap">${esc(lvWhen(e.created_at))}</td>
+        <td class="nowrap">${esc(whenText(e.created_at))}</td>
         <td><span class="rec-badge sev-${esc(e.severity)}">${esc((e.severity || 'info').toUpperCase())}</span></td>
         <td><button type="button" class="lv-toggle" data-filter-monitor="${esc(String(e.monitor_id))}" title="Only this monitor"><code>${esc(e.monitor_target || e.monitor_name || '')}</code></button>
             ${e.monitor_name && e.monitor_name !== e.monitor_target ? `<span class="lv-sub">${esc(e.monitor_name)}</span>` : ''}</td>

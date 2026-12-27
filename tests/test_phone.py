@@ -142,6 +142,26 @@ class DateTests(unittest.TestCase):
         self.assertRegex(app, r"resultTimestamp'\)\.textContent = data\.timestamp\s*\?")
 
 
+class OneCopyTests(unittest.TestCase):
+    def test_text_is_made_safe_in_one_place(self):
+        """The function that keeps a scanned site's text from becoming markup
+        stood in seven files. help.js has its own: it reads the manual, not a
+        scan, and leaves quotes alone."""
+        copies = [p.name for p in sorted((ROOT / "static/js").glob("*.js"))
+                  if "replace(/&/g" in p.read_text(encoding="utf-8")]
+        self.assertEqual(["common.js", "help.js"], copies)
+
+    def test_a_page_that_uses_it_has_loaded_it(self):
+        needs = [p.name for p in (ROOT / "static/js").glob("*.js") if p.name != "common.js"
+                 and re.search(r"\b(escapeHtml|whenText|formatCacheAge)\b", p.read_text(encoding="utf-8"))]
+        for page in sorted(TEMPLATES.glob("*.html")):
+            html = page.read_text(encoding="utf-8")
+            for name in needs:
+                at = html.find(f"/static/js/{name}")
+                if at >= 0:
+                    self.assertTrue(0 <= html.find("/static/js/common.js") < at, f"{page.name}: {name}")
+
+
 class LeftoverTests(unittest.TestCase):
     def test_no_separator_without_something_after_it(self):
         """The update status is empty until it is known, and its dot stayed."""

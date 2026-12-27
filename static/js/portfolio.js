@@ -16,11 +16,6 @@ const PF_SCHEDULES = [[1440, 'daily'], [10080, 'weekly'], [360, 'every 6 hours']
 const PF_NOT_HELD = ['cancel', 'claim'];
 const pf = { data: null, selected: new Set(), canEdit: false };
 
-function pfWhen(iso) {
-    const d = new Date(iso);
-    return isNaN(d) ? '' : d.toLocaleString(DomainLensI18n.dateLocale(), { dateStyle: 'medium', timeStyle: 'short' });
-}
-
 function pfScheduleText(minutes) {
     const known = PF_SCHEDULES.find(([m]) => m === minutes);
     return known ? known[1] : minutes ? `every ${minutes} min` : '';
@@ -127,10 +122,10 @@ function pfShield(d) {
 
 function pfRow(d) {
     // The lookup time is in the tooltip; "Check now" is in the row's menu.
-    const looked = d.last_checked_at ? `Looked up ${pfWhen(d.last_checked_at)}` : '';
+    const looked = d.last_checked_at ? `Looked up ${whenText(d.last_checked_at)}` : '';
     const phase = `<span class="pf-phase ${PF_PHASE_CLASS[d.phase] || ''}" title="${esc(looked)}">${esc(d.phase_text)}</span>`
-        + (d.released_from ? `<div class="muted">Released from ${esc(pfWhen(d.released_from))}</div>` : '')
-        + (d.stale ? `<div class="muted" title="${esc(d.last_error)}">Last lookup failed; showing the answer from ${esc(pfWhen(d.last_ok_at))}</div>` : '')
+        + (d.released_from ? `<div class="muted">Released from ${esc(whenText(d.released_from))}</div>` : '')
+        + (d.stale ? `<div class="muted" title="${esc(d.last_error)}">Last lookup failed; showing the answer from ${esc(whenText(d.last_ok_at))}</div>` : '')
         + (d.phase === 'unmeasured' && d.last_error ? `<div class="muted">${esc(d.last_error)}</div>` : '')
         + (d.dns_state === 'no_answer'
             ? '<div class="status-fail" title="The name servers the registry delegates this domain to do not answer for it: it resolves nowhere.">Name servers do not answer</div>' : '');

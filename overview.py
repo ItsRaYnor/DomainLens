@@ -13,7 +13,8 @@ them turned red for things that were not the scanned domain's defect:
 
 Each tile gets one of: "pass", "fail", "context" (measured and true, but not
 a defect of this domain), "not_applicable" (deliberately so: MTA-STS for a
-domain that takes no mail), "not_tested", or None when there is nothing to
+domain that takes no mail), "absent" and "partial" (measured, and not a defect:
+post-quantum key exchange), "not_tested", or None when there is nothing to
 show. The note says why, in words the operator can check.
 """
 
@@ -186,6 +187,34 @@ def dkim(results):
     return _tile("fail")
 
 
+def post_quantum(results):
+    """Yes, no, or in part. Never "fail": the guidelines rate the classical
+    key exchange Sufficient, and a mail provider's servers are not the
+    domain owner's to change."""
+    data = results.get("post_quantum")
+    if not isinstance(data, dict):
+        return None
+    absent = ("no", "no_tls13")
+    web = (data.get("web") or {}).get("state")
+    mail = [m.get("state") for m in data.get("mail") or []]
+    places = []
+    if web == "yes" or web in absent:
+        places.append(("Web", "yes" if web == "yes" else "no"))
+    seen = [s for s in mail if s == "yes" or s in absent]
+    if seen:
+        places.append(("Mail", "yes" if all(s == "yes" for s in seen) else "in part" if "yes" in seen else "no"))
+    if not places:
+        return _tile("not_tested", data.get("error") or "No server gave a usable answer.")
+    words = {word for _place, word in places}
+    unknown = (["Web"] if web == "unmeasured" else []) + (
+        ["Mail"] if mail and not seen or data.get("mail_known") is False else [])
+    note = " · ".join([f"{place}: {word}" for place, word in places] + [f"{place}: not measured" for place in unknown])
+    if words == {"yes"}:
+        # Green only for what was seen: half a measurement says which half.
+        return _tile("partial", note) if unknown else _tile("pass")
+    return _tile("absent" if words == {"no"} else "partial", note)
+
+
 def tile_states(results):
     """The overview states the browser shows instead of deciding them itself."""
     results = results or {}
@@ -196,4 +225,5 @@ def tile_states(results):
         "dkim": dkim(results),
         "mta_sts": mta_sts(results),
         "tlsrpt": tlsrpt(results),
+        "post_quantum": post_quantum(results),
     }

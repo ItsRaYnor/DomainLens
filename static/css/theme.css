@@ -448,7 +448,6 @@ button:hover:not(:disabled) {
 }
 
 /* The unadorned kind: toolbar toggles, icon buttons, menu rows. */
-button.btn-bare,
 button.check-toggle,
 button.theme-option,
 button.tab,

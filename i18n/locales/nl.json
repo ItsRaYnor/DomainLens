@@ -63,6 +63,7 @@
     "ssl": "SSL/TLS",
     "tls_deep": "TLS-scan",
     "ncsc_tls": "NCSC TLS",
+    "post_quantum": "Post-quantum",
     "http_headers": "Headers",
     "https_redirect": "HTTPS",
     "http_deep": "HTTP-analyse",

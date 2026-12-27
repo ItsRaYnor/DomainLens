@@ -471,6 +471,21 @@
         {% endif %}
         {% endif %}
 
+        {% set pq = results.post_quantum or {} %}
+        {% if pq.web %}
+        {% set pq_words = {'yes': 'Yes', 'no': 'No', 'no_tls13': 'No: this server has no TLS 1.3', 'no_starttls': 'Not applicable: no encryption offered'} %}
+        <h3>Post-quantum key exchange</h3>
+        <div class="table-wrap"><table class="data stack-table">
+            <thead><tr><th>Server</th><th>Offered</th></tr></thead>
+            <tbody>
+                <tr><td>Website</td><td>{{ pq_words.get(pq.web.state, 'Not measured') }}</td></tr>
+                {% for m in pq.mail or [] %}
+                <tr><td class="mono" translate="no">{{ m.host }}</td><td>{{ pq_words.get(m.state, 'Not measured') }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table></div>
+        {% endif %}
+
         {% if results.http_headers and results.http_headers.success %}
         <h3>HTTP security headers</h3>
         <div class="table-wrap"><table class="data stack-table">
