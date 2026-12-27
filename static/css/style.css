@@ -51,6 +51,13 @@ header {
     flex-shrink: 0;
 }
 
+/* The logo itself, instead of letters: on the colour of the bar, wherever it is. */
+.logo-mark.is-logo { background: var(--chrome); }
+.logo-mark svg { width: 84%; height: 84%; }
+.logo-lens { fill: none; stroke: var(--on-chrome); stroke-width: 5; }
+.logo-lines { fill: var(--on-chrome); }
+.logo-marked { fill: var(--marker); }
+
 .header-content h1 {
     font-size: 1.6rem;
     font-weight: 700;
@@ -1772,6 +1779,8 @@ footer, .app-footer {
 .app-header { padding: 0.9rem 1rem; }
 .app-header .header-content h1 { font-size: 1.15rem; }
 .app-header .logo-mark { width: 38px; height: 38px; font-size: 0.95rem; }
+/* No tile to see on the bar, so the drawing takes the room. */
+.app-header .logo-mark svg { width: 100%; height: 100%; }
 
 /* One row, words only, like the bar of the SecEnablers website. The subtitle is in the
    footer of every page; with it and an icon per section the bar needed two

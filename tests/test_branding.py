@@ -8,6 +8,7 @@ colour follow from that colour.
 """
 
 import re
+from pathlib import Path
 
 import theming
 from enterprise_harness import EnterpriseAppTestCase
@@ -53,6 +54,21 @@ class BrandSettingsTests(EnterpriseAppTestCase):
             html = client.get(path).get_data(as_text=True)
             self.assertIn("--chrome:#663399", html, path)
             self.assertRegex(html, r'class="logo-mark">\s*ACM\s*<', path)
+
+    def test_the_logo_shows_until_letters_are_chosen(self):
+        # Its colours are the branding's: fixed ones vanish on a light bar.
+        login = self.client.get("/login").get_data(as_text=True)
+        self.assertIn('class="logo-marked"', login)
+        self.assertNotRegex(login, r'class="logo-mark[^>]*>\s*DL\s*<')
+        self.login_as("admin")
+        self._save(brand_initials="ACM")
+        self.assertNotIn("logo-marked", self.client.get("/").get_data(as_text=True))
+
+    def test_the_favicon_is_the_same_drawing(self):
+        root = Path(__file__).parents[1]
+        shapes = [re.findall(r'\bd="([^"]+)"', (root / name).read_text(encoding="utf-8"))
+                  for name in ("static/favicon.svg", "templates/partials/logo.html")]
+        self.assertEqual(shapes[0], shapes[1])
 
     def test_letters_are_escaped_and_limited(self):
         self.login_as("admin")

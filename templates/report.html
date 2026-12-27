@@ -14,7 +14,7 @@
 <body>
     <header class="report-header">
         <div class="brand">
-            <div class="logo-mark">{{ brand_initials }}</div>
+            {% include "partials/logo.html" %}
             <div>
                 <h1>{{ general.app_title or 'DomainLens' }} {{ t('report.title') }}</h1>
                 <p class="subtitle">{{ t('report.subtitle') }}</p>

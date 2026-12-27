@@ -352,6 +352,7 @@ def _inject_theme(user, general):
         "theme": resolved["theme"],
         "accent": resolved["accent"],
         "brand_initials": resolved["brand"]["initials"],
+        "brand_logo": resolved["brand"]["initials"] == theming.DEFAULT_INITIALS,
         # Marked safe only after theming.py has reduced it to a known theme
         # name and a six-digit hex colour; nothing else can reach it.
         "theme_attr": Markup(theming.html_attributes(resolved)),

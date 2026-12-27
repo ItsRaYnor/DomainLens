@@ -1,0 +1,10 @@
+{# The letters an administrator chose, or the logo when they are the default. #}
+{% if brand_logo -%}
+<div class="logo-mark is-logo"><svg viewBox="6 5 54 56" aria-hidden="true" focusable="false">
+    <path class="logo-lens" d="M11.5 10.5h16a18 18 0 0 1 0 36h-16z"/>
+    <path class="logo-lines" d="M18 17h11v4H18zM18 36h8v4h-8z"/>
+    <path class="logo-marked" d="M18 24.5h20v8H18zM39.6 45.6 44.6 40.6 57.5 53.5 52.5 58.5z"/>
+</svg></div>
+{%- else -%}
+<div class="logo-mark">{{ brand_initials }}</div>
+{%- endif %}

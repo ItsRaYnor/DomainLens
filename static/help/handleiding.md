@@ -293,7 +293,7 @@ Onder **Admin → Settings → Appearance** (Weergave) pas je DomainLens aan je 
 |---|---|---|
 | Kleur van de kopbalk | De balk bovenaan en de achtergrond van het inlogscherm | `#11233b` |
 | Kleur van de markering en het logo | De streep onder het actieve onderdeel en het vlak van het logo | `#ffd84a` |
-| Letters in het logo | Hooguit drie tekens | `DL` |
+| Letters in het logo | Hooguit drie tekens, in plaats van het logo van DomainLens | `DL` (toont het logo) |
 
 De naam naast het logo is **Application title** onder **General**. De kleur van de tekst hoef je niet te kiezen: die volgt uit de achtergrond, zodat hij leesbaar blijft. Lijkt de markering te veel op de balk, dan gebruikt DomainLens de tekstkleur, want anders zie je niet welk onderdeel open is.
 

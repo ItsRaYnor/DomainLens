@@ -14,7 +14,7 @@
     <main class="login-shell">
         <section class="login-card">
             <div class="logo-row">
-                <div class="logo-mark">{{ brand_initials }}</div>
+                {% include "partials/logo.html" %}
                 <div>
                     <h1>{{ general.app_title or 'DomainLens' }}</h1>
                     <p class="subtitle">Sign in to continue</p>

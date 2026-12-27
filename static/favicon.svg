@@ -1,8 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- The tab icon. Fixed colours rather than tokens: a favicon is fetched
-       as a standalone document and never sees the page's CSS. These are the
-       navy and the yellow of --chrome and --marker. -->
-  <rect width="64" height="64" rx="6" fill="#11233b"/>
-  <circle cx="28" cy="28" r="13" fill="none" stroke="#ffffff" stroke-width="5"/>
-  <line x1="38" y1="38" x2="50" y2="50" stroke="#ffd84a" stroke-width="7" stroke-linecap="round"/>
+  <!-- The logo: a D that is a lens, over the records of a domain, with the one
+       that matters marked. The same drawing is in templates/partials/logo.html,
+       where it follows the branding. Fixed colours here: a favicon is fetched
+       as a document of its own and never sees the page's CSS. -->
+  <rect width="64" height="64" rx="10" fill="#11233b"/>
+  <path d="M11.5 10.5h16a18 18 0 0 1 0 36h-16z" fill="none" stroke="#ffffff" stroke-width="5"/>
+  <path d="M18 17h11v4H18zM18 36h8v4h-8z" fill="#ffffff"/>
+  <path d="M18 24.5h20v8H18zM39.6 45.6 44.6 40.6 57.5 53.5 52.5 58.5z" fill="#ffd84a"/>
 </svg>
