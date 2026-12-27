@@ -231,7 +231,7 @@ async function arTest() {
 let cfCandidates = [];
 
 function cfWhen(iso) {
-    return iso ? new Date(iso).toLocaleString() : 'never';
+    return iso ? new Date(iso).toLocaleString(DomainLensI18n.dateLocale()) : 'never';
 }
 
 const CF_FRESHNESS = {

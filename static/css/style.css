@@ -1089,6 +1089,8 @@ main {
     padding: 0.25rem 0.4rem;
     border-radius: 4px;
     font-size: 0.78rem;
+    min-width: 2rem;
+    min-height: 2rem;
 }
 .history-item-actions button:hover { color: var(--text); background: var(--bg-card-hover); }
 .history-item-actions button.danger:hover { color: var(--red); }
@@ -1593,6 +1595,7 @@ footer, .app-footer {
     color: var(--accent);
 }
 
+.update-status::before { content: "· "; }
 .update-status.update-available a {
     color: var(--orange);
     font-weight: 600;
@@ -1890,6 +1893,9 @@ footer, .app-footer {
 .score-tiles > .score-item.has-note { flex-basis: 17.1rem; grid-column: auto; }
 /* A tile that opens its details looks and acts like the button it is;
    one with nowhere to go no longer lifts on hover as if it would. */
+/* As wide as the card at most, and the name clear of the arrow in the corner. */
+.score-tiles > .score-item { min-width: 0; max-width: 100%; }
+button.score-item .label { padding: 0 0.7rem; }
 button.score-item {
     display: block; width: 100%; text-align: center; line-height: normal;
     font: inherit; color: inherit; cursor: pointer;
@@ -2922,6 +2928,11 @@ button.score-item:hover::after { color: var(--accent); }
 .btn-ghost-sm.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 .btn-ghost-sm.danger, .btn-ghost.danger { color: var(--red); border-color: var(--red-line); }
 .btn-ghost-sm.danger:hover, .btn-ghost.danger:hover { background: var(--red-bg); border-color: var(--red); }
+@media (pointer: coarse) {
+    .btn-ghost-sm { min-height: 44px; }
+    /* Disable, Reset and Delete wrap under each other: keep them apart. */
+    .users-table form button { margin-bottom: 0.5rem; }
+}
 
 /* An on/off switch: threat intelligence per domain. */
 button.switch {

@@ -704,7 +704,8 @@ function renderResults(data) {
             apexNote.classList.add('hidden');
         }
     }
-    $('resultTimestamp').textContent = new Date(data.timestamp).toLocaleString();
+    $('resultTimestamp').textContent = data.timestamp
+        ? new Date(data.timestamp).toLocaleString(DomainLensI18n.dateLocale()) : '';
     renderScanUnit(data.apex_domain || data.domain);
     renderPosture(data.posture);
     // A name that is not in DNS was not scanned; say so above everything else.
@@ -1459,7 +1460,7 @@ function renderSecurity(data) {
             // crt.sh is down; this is the last answer known to be real, dated
             // so it is never mistaken for a current one.
             const when = subs.source_cached_at
-                ? new Date(subs.source_cached_at).toLocaleString()
+                ? new Date(subs.source_cached_at).toLocaleString(DomainLensI18n.dateLocale())
                 : `${formatCacheAge(subs.source_cache_age_seconds)} ago`;
             html += `<p class="status status-warn">crt.sh is unavailable right now, so this list is the last successful lookup, from ${escapeHtml(when)}. Certificates issued since then are missing.</p>`;
             if (subs.source_outage) {
@@ -2436,7 +2437,7 @@ async function initHomeStart() {
         list.innerHTML = recent.length
             ? recent.map(s => `<li><span><span class="history-grade mini ${postureClass(s.rating)}" title="Rating ${escapeHtml(s.rating || '?')}">${escapeHtml(s.rating || '?')}</span> `
                 + `<a href="/report/${encodeURIComponent(s.id)}">${escapeHtml(s.domain)}</a></span>`
-                + `<span class="muted">${escapeHtml(s.created_at ? new Date(s.created_at).toLocaleDateString() : '')}`
+                + `<span class="muted">${escapeHtml(s.created_at ? new Date(s.created_at).toLocaleDateString(DomainLensI18n.dateLocale()) : '')}`
                 + ` &middot; ${s.issues_count || 0} ${(s.issues_count || 0) === 1 ? 'finding' : 'findings'}</span></li>`).join('')
             : '<li class="muted">No scans yet. Enter a domain above to start.</li>';
     } catch (e) {
@@ -2457,7 +2458,7 @@ function renderHistoryList(scans) {
     scans.forEach(s => {
         const grade = s.grade || 'N/A';
         const rating = s.rating || null;
-        const when = s.created_at ? new Date(s.created_at).toLocaleString() : '';
+        const when = s.created_at ? new Date(s.created_at).toLocaleString(DomainLensI18n.dateLocale()) : '';
         const item = document.createElement('div');
         item.className = 'history-item';
 
@@ -2537,7 +2538,8 @@ async function loadScan(scanId) {
         scanData = record.data;
         currentScanId = record.id;
         $('domainInput').value = record.domain;
-        renderResults(record.data);
+        // A scan stored without its own time was made when it was stored.
+        renderResults({ ...record.data, timestamp: record.data.timestamp || record.created_at });
         closeHistory();
     } catch (err) {
         // Naming the cause matters: this fired after a successful render and
@@ -2641,7 +2643,7 @@ async function loadMonitors() {
 }
 
 function reportLink(scanId, label, timestamp) {
-    const when = timestamp ? ' · ' + escapeHtml(new Date(timestamp).toLocaleString()) : '';
+    const when = timestamp ? ' · ' + escapeHtml(new Date(timestamp).toLocaleString(DomainLensI18n.dateLocale())) : '';
     return `<a href="/report/${escapeHtml(String(scanId))}" target="_blank" rel="noopener">${escapeHtml(label)}${when}</a>`;
 }
 
@@ -2657,7 +2659,7 @@ function monitorReportLinks(m) {
         // The scan_id is a foreign key with ON DELETE SET NULL, so deleting a
         // scan from the history silently empties it. Saying "not scanned yet"
         // there is simply false — the monitor ran, its report is gone.
-        links.push(`<span class="muted">monitor check · ${escapeHtml(new Date(m.last_scan_at).toLocaleString())} · report deleted</span>`);
+        links.push(`<span class="muted">monitor check · ${escapeHtml(new Date(m.last_scan_at).toLocaleString(DomainLensI18n.dateLocale()))} · report deleted</span>`);
     } else {
         links.push('<span class="muted">no monitor check yet</span>');
     }
@@ -2771,7 +2773,7 @@ function renderMonitorList(monitors) {
         const ev = m.last_event;
         const change = ev
             ? `<span class="sev-text sev-${escapeHtml(ev.severity)}">${escapeHtml(ev.severity)}</span> ${escapeHtml(ev.summary)}`
-              + `<div class="muted">${escapeHtml(new Date(ev.created_at).toLocaleString())}</div>`
+              + `<div class="muted">${escapeHtml(new Date(ev.created_at).toLocaleString(DomainLensI18n.dateLocale()))}</div>`
             : '<span class="muted">No changes yet</span>';
         row.innerHTML = `<td><div class="monitor-name">${escapeHtml(monitorDisplayName(m))}${m.enabled ? '' : ' <span class="muted">(paused)</span>'}</div>`
             + `<div class="monitor-meta">${escapeHtml(m.target)} · ${escapeHtml(monitorScheduleLabel(m))} · `
@@ -2949,7 +2951,7 @@ function browserTimeZone() {
 }
 
 function formatWhen(iso) {
-    return new Date(iso).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
+    return new Date(iso).toLocaleString(DomainLensI18n.dateLocale(), { dateStyle: 'short', timeStyle: 'short' });
 }
 
 function monitorFrequencyOptions(current) {
@@ -3274,7 +3276,7 @@ function renderMonitorEvents(events) {
         return;
     }
     el.innerHTML = events.slice(0, MONITOR_EVENTS_SHOWN).map(event => {
-        const when = event.created_at ? new Date(event.created_at).toLocaleString() : '';
+        const when = event.created_at ? new Date(event.created_at).toLocaleString(DomainLensI18n.dateLocale()) : '';
         // An event is a point in time, so this links to the scan that
         // detected it — deliberately not the newest report. "open scan
         // report" read as "the current one" and made the link look stale.

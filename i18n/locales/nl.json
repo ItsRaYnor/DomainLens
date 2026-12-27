@@ -47,7 +47,7 @@
     "admin_advisories": "Kwetsbaarheidsregels"
   },
   "search": {
-    "placeholder": "Voer een domeinnaam in (bijv. example.com)",
+    "placeholder": "Domein, bijv. example.com",
     "scan": "Scannen",
     "all_checks": "Alle checks"
   },

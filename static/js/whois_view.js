@@ -37,7 +37,7 @@
 
     function when(iso) {
         const d = new Date(iso);
-        return isNaN(d) ? iso : d.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+        return isNaN(d) ? iso : d.toLocaleString(DomainLensI18n.dateLocale(), { dateStyle: 'medium', timeStyle: 'short' });
     }
 
     // Quarantine and deletion first: for someone after the domain, that is
@@ -50,7 +50,7 @@
             const from = new Date(lc.released_from);
             const until = new Date(from.getTime() + (lc.release_window_minutes || 0) * 60000);
             html += `<p class="ct-desc">Released for registration between <strong>${esc(when(lc.released_from))}</strong>`
-                + (lc.release_window_minutes ? ` and <strong>${esc(until.toLocaleTimeString([], { timeStyle: 'short' }))}</strong> (your time), at a random moment` : '')
+                + (lc.release_window_minutes ? ` and <strong>${esc(until.toLocaleTimeString(DomainLensI18n.dateLocale(), { timeStyle: 'short' }))}</strong> (your time), at a random moment` : '')
                 + (lc.since ? `; deleted on ${esc(lc.since)}` : '') + '.</p>';
         }
         return html;

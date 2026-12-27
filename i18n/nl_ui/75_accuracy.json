@@ -31,7 +31,9 @@
   "due": "aan de beurt",
   "events": "gebeurtenissen",
   "Disable": "Uitschakelen",
-  "off": "uit"
+  "off": "uit",
+  "yes": "ja",
+  "no": "nee"
  },
  "patterns": [
   [

@@ -2,6 +2,8 @@
 
 import json
 import re
+import shutil
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -91,6 +93,71 @@ class DutchTests(unittest.TestCase):
         partial = (TEMPLATES / "partials/password_policy.html").read_text(encoding="utf-8")
         for part in re.findall(r"· ([a-z ]+)\{%", partial):
             self.assertIn(part, self.CATALOGUE)
+
+    def test_yes_and_no_in_the_report(self):
+        self.assertEqual(("ja", "nee"), (self.CATALOGUE.get("yes"), self.CATALOGUE.get("no")))
+
+
+class DateTests(unittest.TestCase):
+    """Dates followed the browser, not the page: 12/27/2026, 11:30 AM in a
+    Dutch page for whoever has an English browser."""
+
+    def test_every_date_is_written_in_the_language_of_the_page(self):
+        bare = [f"{p.name}: {m}" for p in sorted((ROOT / "static/js").glob("*.js"))
+                for m in re.findall(r"toLocale(?:Date|Time)String\((?!DomainLensI18n)[^)]*\)"
+                                    r"|\)\.toLocaleString\((?!DomainLensI18n)[^)]*\)", p.read_text(encoding="utf-8"))]
+        self.assertEqual([], bare)
+
+    def test_a_page_that_writes_dates_has_the_script_that_knows_the_language(self):
+        users = [p.name for p in (ROOT / "static/js").glob("*.js")
+                 if p.name != "i18n.js" and "dateLocale()" in p.read_text(encoding="utf-8")]
+        self.assertTrue(users)
+        for page in sorted(TEMPLATES.glob("*.html")):
+            html = page.read_text(encoding="utf-8")
+            for name in users:
+                at = html.find(f"/static/js/{name}")
+                if at >= 0:
+                    self.assertTrue(0 <= html.find("/static/js/i18n.js") < at, f"{page.name}: {name}")
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_the_regional_variant_is_kept_only_in_the_same_language(self):
+        source = (ROOT / "static/js/i18n.js").read_text(encoding="utf-8")
+        script = """
+        const vm = require('vm'); const out = [];
+        for (const [lang, languages] of [['nl', ['en-US']], ['nl', ['en-US', 'nl-BE']], ['en', ['nl-NL']], ['en', ['en-US']]]) {
+            const box = { document: { documentElement: { lang }, addEventListener() {} }, navigator: { languages }, console };
+            box.window = box; box.globalThis = box;
+            vm.runInNewContext(SOURCE, box);
+            out.push(box.DomainLensI18n.dateLocale());
+        }
+        console.log(out.join(' '));
+        """.replace("SOURCE", json.dumps(source))
+        done = subprocess.run(["node", "-e", script], capture_output=True, text=True, timeout=60, encoding="utf-8")
+        self.assertEqual("nl-NL nl-BE en-GB en-US", done.stdout.strip(), done.stderr)
+
+    def test_a_scan_without_its_own_time_shows_when_it_was_stored(self):
+        """It showed "Invalid Date" above the results."""
+        app = (ROOT / "static/js/app.js").read_text(encoding="utf-8")
+        self.assertIn("record.data.timestamp || record.created_at", app)
+        self.assertRegex(app, r"resultTimestamp'\)\.textContent = data\.timestamp\s*\?")
+
+
+class LeftoverTests(unittest.TestCase):
+    def test_no_separator_without_something_after_it(self):
+        """The update status is empty until it is known, and its dot stayed."""
+        footer = (TEMPLATES / "partials/footer.html").read_text(encoding="utf-8")
+        self.assertNotRegex(footer, r'class="dot">·</span>\s*(\{#.*?#\}\s*)?<span id="updateStatus"')
+        self.assertTrue(any("content" in r for r in _rules(CSS, ".update-status::before")))
+
+    def test_no_line_above_the_first_section(self):
+        login = (ROOT / "static/css/login.css").read_text(encoding="utf-8")
+        self.assertTrue(any("border-top: 0" in r for r in _rules(login, ".account-section:first-of-type")))
+
+    def test_the_example_in_the_search_field_fits_a_narrow_phone(self):
+        """"(bijv. example.com)" lost its last letters at 390px."""
+        for lang in ("en", "nl"):
+            text = json.loads((ROOT / f"i18n/locales/{lang}.json").read_text(encoding="utf-8"))["search"]["placeholder"]
+            self.assertLessEqual(len(text), 26, text)
 
 
 if __name__ == "__main__":

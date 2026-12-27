@@ -649,7 +649,7 @@ async function initRemediate() {
         list.innerHTML = scans.length
             ? '<table class="data-table"><tbody>' + scans.map(s =>
                 `<tr><td><a href="/remediate/domain/${encodeURIComponent(s.domain)}">${esc(s.domain)}</a></td>
-                     <td class="nowrap">${esc(new Date(s.created_at).toLocaleDateString())}</td>
+                     <td class="nowrap">${esc(new Date(s.created_at).toLocaleDateString(DomainLensI18n.dateLocale()))}</td>
                      <td>${esc(s.grade || '')}</td></tr>`).join('') + '</tbody></table>'
             : '<p class="history-empty">No scans yet</p>';
     } catch (e) {
@@ -950,7 +950,7 @@ function whoisBatchRows(rows) {
             : r.state === 'not_registered' ? 'status-warn' : 'muted';
         const state = `<span class="${cls}">${esc(WHOIS_STATE_LABELS[r.state] || r.state)}</span>`
             + (r.status ? `<div class="muted">${esc(r.status)}</div>` : '')
-            + (r.released_from ? `<div class="status-warn">Released from ${esc(new Date(r.released_from).toLocaleString())}</div>` : '')
+            + (r.released_from ? `<div class="status-warn">Released from ${esc(new Date(r.released_from).toLocaleString(DomainLensI18n.dateLocale()))}</div>` : '')
             + (r.detail ? `<div class="muted">${esc(r.detail)}</div>` : '');
         // Details here, and the registry's own page for what RDAP withholds
         // (holder and contacts): the same links the scan's WHOIS tab gives.

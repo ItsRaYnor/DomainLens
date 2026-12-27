@@ -48,3 +48,5 @@ Could not be measured: {}	Kon niet worden gemeten: {}
 {} new · {} test/acceptance	{} nieuw · {} test/acceptatie
 A Content-Security-Policy is present, so the foundation is there. These parts weaken it: - {}	Er is een Content-Security-Policy, dus de basis staat. Deze onderdelen verzwakken hem: - {}
 {} new ·	{} nieuw ·
+yes	ja
+no	nee

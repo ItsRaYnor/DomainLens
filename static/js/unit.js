@@ -17,7 +17,7 @@ function unitRating(p) {
 
 function unitWhen(iso) {
     const d = new Date(iso);
-    return isNaN(d) ? '' : d.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+    return isNaN(d) ? '' : d.toLocaleString(DomainLensI18n.dateLocale(), { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 function unitKpis(d) {

@@ -51,6 +51,15 @@
             return text;
         },
 
+        // The language dates are written in: that of the page. The browser's
+        // own put 12/27/2026, 11:30 AM in a Dutch page. Its regional variant
+        // is kept where it speaks the page's language (nl-BE, en-US).
+        dateLocale() {
+            const lang = (document.documentElement.lang || DEFAULT_LOCALE).slice(0, 2).toLowerCase();
+            return (navigator.languages || []).find(l => l.slice(0, 2).toLowerCase() === lang)
+                || (lang === 'nl' ? 'nl-NL' : 'en-GB');
+        },
+
         applyDataI18n(root) {
             const scope = root || document;
             scope.querySelectorAll('[data-i18n]').forEach(el => {

@@ -109,7 +109,7 @@ function mgKpis(d) {
 }
 
 function mgRender(d) {
-    const when = new Date(d.generated_at).toLocaleString([], { dateStyle: 'long', timeStyle: 'short' });
+    const when = new Date(d.generated_at).toLocaleString(DomainLensI18n.dateLocale(), { dateStyle: 'long', timeStyle: 'short' });
     $('mgScope').textContent = `${d.group ? `${d.group} (and the units below it)` : 'All domains'} · last ${d.days} days · as of ${when}`;
     mgKpis(d);
 
@@ -232,7 +232,7 @@ function mgDrillRender(d) {
           + d.domains.map(r => `<tr><td><a href="/report/${r.scan_id}"><code>${esc(r.domain)}</code></a></td>`
               + `<td>${r.unit ? `<span>${esc(r.unit)}</span>` : '<span class="muted">—</span>'}</td>`
               + `<td>${mgRatingBadge(r.rating)}</td><td>${mgDrillWhat(d, r)}</td>`
-              + `<td class="nowrap">${esc(new Date(r.scanned_at).toLocaleDateString())}</td></tr>`).join('')
+              + `<td class="nowrap">${esc(new Date(r.scanned_at).toLocaleDateString(DomainLensI18n.dateLocale()))}</td></tr>`).join('')
           + '</tbody></table></div>'
         : '<p class="muted">No domain in this period.</p>';
 }

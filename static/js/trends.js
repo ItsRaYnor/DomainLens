@@ -616,7 +616,7 @@ function renderScope(domain, days, overview) {
     const scanned = Number(overview.scans || 0);
     // The timestamp is what proves a refresh actually happened when the
     // figures themselves have not moved.
-    const at = new Date().toLocaleTimeString();
+    const at = new Date().toLocaleTimeString(DomainLensI18n.dateLocale());
     el.textContent = `${scope} · last ${days} days · ${scanned} scan${scanned === 1 ? '' : 's'} · updated ${at}`;
     el.classList.toggle('scoped', !!domain);
 }
