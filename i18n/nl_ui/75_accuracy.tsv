@@ -26,3 +26,25 @@ Injected markup can carry its own script in a data: address, so the policy stops
 The OVH endpoint must be one of OVHcloud's own, such as https://eu.api.ovh.com/1.0	Het OVH-endpoint moet er een van OVHcloud zelf zijn, zoals https://eu.api.ovh.com/1.0
 Not applicable: the certificate names no responder	Niet van toepassing: het certificaat noemt geen responder
 {}: not measured	{}: niet gemeten
+# The phone check of 0.2.5.
+At least {} characters	Minstens {} tekens
+an uppercase letter	een hoofdletter
+a lowercase letter	een kleine letter
+a digit	een cijfer
+a special character	een bijzonder teken
+MFA is not enabled.	MFA is niet ingeschakeld.
+Delete this user?	Deze gebruiker verwijderen?
+due	aan de beurt
+events	gebeurtenissen
+Disable	Uitschakelen
+off	uit
+Role for {}	Rol van {}
+Within reach: {}	Binnen bereik: {}
+Possibly within reach: {}	Mogelijk binnen bereik: {}
+Not seen: {}	Niet gezien: {}
+Not measured: {}	Niet gemeten: {}
+Could not be measured: {}	Kon niet worden gemeten: {}
+{} new	{} nieuw
+{} new · {} test/acceptance	{} nieuw · {} test/acceptatie
+A Content-Security-Policy is present, so the foundation is there. These parts weaken it: - {}	Er is een Content-Security-Policy, dus de basis staat. Deze onderdelen verzwakken hem: - {}
+{} new ·	{} nieuw ·

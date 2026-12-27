@@ -19,6 +19,9 @@
         {# The settings are what an admin comes here for, so they come first.
            They used to start ~3000px down, under every credential card. #}
         <div class="settings-layout">
+            {# On a phone the thirty-odd tabs filled a screen and a half before
+               the form they open, so there the same choice is one list. #}
+            <label class="settings-pick"><span>{{ t('settings.section') }}</span><select id="settingsPick"></select></label>
             <nav class="settings-nav" id="settingsNav"></nav>
             <div class="settings-panels" id="settingsPanels"></div>
         </div>

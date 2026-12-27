@@ -39,7 +39,7 @@ a { color: var(--accent); word-break: break-all; }
 .brand { display: flex; align-items: center; gap: 14px; }
 
 .logo-mark {
-    width: 44px; height: 44px;
+    width: 44px; height: 44px; flex: none;
     background: var(--marker);
     color: var(--on-marker);
     border-radius: var(--radius-sm);
@@ -221,6 +221,7 @@ table.data tr { page-break-inside: avoid; }
    on paper the tables keep their columns. */
 .stack-label { display: none; }
 @media screen and (max-width: 720px) {
+    .report-meta { text-align: left; }
     .table-wrap { overflow-x: visible; }
     table.data.stack-table, table.data.stack-table thead, table.data.stack-table tbody { display: block; width: 100%; }
     table.data.stack-table tr {

@@ -328,6 +328,11 @@
                 ).join('')}
             </div>`
         ).join('');
+        // The same choice for a narrow screen; the stylesheet shows one of the two.
+        const pick = $('settingsPick');
+        pick.innerHTML = groups.map(g => `<optgroup label="${escapeHtml(g.label)}">`
+            + g.sections.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(t('settings.sections.' + s) || s)}</option>`).join('')
+            + '</optgroup>').join('');
 
         panels.innerHTML = sections.map((s, i) => {
             const sec = schema[s];
@@ -354,17 +359,19 @@
             nav.querySelectorAll('.settings-tab').forEach(b => b.classList.remove('active'));
             panels.querySelectorAll('.settings-panel').forEach(p => p.classList.remove('active'));
             btn.classList.add('active');
+            pick.value = sec;
             $('panel-' + sec).classList.add('active');
             return true;
         }
+        const choose = sec => {
+            openTab(sec);
+            // Linkable, so another page can send an admin straight to it.
+            history.replaceState(null, '', '#' + sec);
+        };
         nav.querySelectorAll('.settings-tab').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const sec = btn.getAttribute('data-section');
-                openTab(sec);
-                // Linkable, so another page can send an admin straight to it.
-                history.replaceState(null, '', '#' + sec);
-            });
+            btn.addEventListener('click', () => choose(btn.getAttribute('data-section')));
         });
+        pick.addEventListener('change', () => choose(pick.value));
         openTab(decodeURIComponent(location.hash.slice(1)));
         window.addEventListener('hashchange', () => openTab(decodeURIComponent(location.hash.slice(1))));
 

@@ -150,6 +150,7 @@
     "invalid_domain": "Ongeldige domeinnaam"
   },
   "settings": {
+    "section": "Onderdeel",
     "ownership_link": "Verificaties aanvragen en controleren doe je op de pagina Geverifieerde domeinen.",
     "title": "Instellingen",
     "subtitle": "Configureer DomainLens via de webinterface",

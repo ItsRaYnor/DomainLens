@@ -146,9 +146,11 @@ class LoginPagePrivacyTests(unittest.TestCase):
 
     def test_the_policy_is_still_shown_where_it_is_needed(self):
         # On the change-password form, where the reader is choosing one.
-        account = (pathlib.Path(__file__).resolve().parent.parent
-                   / "templates" / "account.html").read_text(encoding="utf-8")
-        self.assertIn("password_policy.min_length", account)
+        templates = pathlib.Path(__file__).resolve().parent.parent / "templates"
+        account = (templates / "account.html").read_text(encoding="utf-8")
+        policy = (templates / "partials" / "password_policy.html").read_text(encoding="utf-8")
+        self.assertIn('{% include "partials/password_policy.html" %}', account)
+        self.assertIn("password_policy.min_length", policy)
 
 
 if __name__ == "__main__":

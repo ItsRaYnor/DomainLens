@@ -47,11 +47,7 @@
         <section class="account-section">
             <h2>Change password</h2>
             <p class="login-hint">
-                Min {{ password_policy.min_length }} characters
-                {% if password_policy.require_upper %}, uppercase{% endif %}
-                {% if password_policy.require_lower %}, lowercase{% endif %}
-                {% if password_policy.require_digit %}, digit{% endif %}
-                {% if password_policy.require_special %}, special{% endif %}.
+                {% include "partials/password_policy.html" %}
             </p>
             <form class="login-form" method="post" action="{{ url_for('account_change_password') }}">
                 <label>Current password <input type="password" name="current_password" required autocomplete="current-password"></label>

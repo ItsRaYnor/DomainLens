@@ -150,6 +150,7 @@
     "invalid_domain": "Invalid domain name"
   },
   "settings": {
+    "section": "Section",
     "ownership_link": "Request and check verifications on the Verified domains page.",
     "title": "Settings",
     "subtitle": "Configure DomainLens from the web interface",

@@ -780,6 +780,7 @@ main {
 .port-item:hover { border-color: var(--border-hover); }
 .port-open { border-color: var(--green-line); }
 .port-closed { color: var(--text-muted); }
+.port-item > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 
 .port-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
 .port-open .port-dot { background: var(--green); }
@@ -1407,7 +1408,8 @@ main {
     flex-wrap: wrap;
 }
 .chain-status { font-weight: 700; color: var(--text); }
-.chain-url { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chain-step { max-width: 100%; }
+.chain-url { max-width: min(280px, 100%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chain-arrow { color: var(--text-muted); padding: 0 0.2rem; }
 
 .diag-list { margin: 0.75rem 0; }
@@ -1463,6 +1465,7 @@ main {
     gap: 1.5rem;
     margin-top: 1rem;
 }
+.settings-pick { display: none; }
 .settings-nav {
     display: flex;
     flex-direction: column;
@@ -1923,6 +1926,8 @@ button.score-item:hover::after { color: var(--accent); }
 .rec-measured-lines li { margin: 0.15rem 0; }
 .rec-measured-lines code { white-space: normal; overflow-wrap: anywhere; background: none; padding: 0; }
 .rec-measured-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.4rem 0.75rem; margin-top: 0.35rem; }
+/* The label names a check or a host, and a host can be longer than the card. */
+.rec-measured-open { white-space: normal; overflow-wrap: anywhere; min-width: 0; max-width: 100%; text-align: left; }
 .rec-raw { flex: 1 1 100%; min-width: 0; }
 .rec-raw > summary { cursor: pointer; font-size: 0.82rem; color: var(--accent); }
 .rec-raw-source { margin: 0.5rem 0 0.2rem; font-size: 0.75rem; color: var(--text-muted); font-family: monospace; }
@@ -2094,6 +2099,9 @@ button.score-item:hover::after { color: var(--accent); }
     /* The tabs wrap to a second line rather than scroll: a scrolled-away
        tab ("Mail test", "Accepted risks") was a tab nobody found. */
     .subnav-item { white-space: nowrap; }
+    /* Rows start at the same edge: only the first item of the first row was
+       pulled out, so the wrapped rows stood further in. */
+    .subnav-item:first-child { margin-left: 0; }
 }
 
 @media (min-width: 861px) {
@@ -2124,6 +2132,12 @@ button.score-item:hover::after { color: var(--accent); }
     .dns-lookup-form button { width: 100%; flex: 0 0 auto; }
 
     .report-routes { grid-template-columns: 1fr; }
+
+    /* A list to choose from above the form: next to it, 220px of tabs left
+       the form a strip of half the screen. */
+    .settings-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 1rem; }
+    .settings-nav { display: none; }
+    .settings-pick { display: grid; gap: 0.3rem; font-size: 0.85rem; color: var(--text-muted); }
     .remediate-actions { flex-direction: column; align-items: stretch; }
     .remediate-actions a { text-align: center; }
 
@@ -2145,6 +2159,10 @@ button.score-item:hover::after { color: var(--accent); }
 
     .history-item,
     .monitor-item { flex-direction: column; align-items: flex-start; gap: .5rem; }
+    /* Stacked, the name is as wide as its text unless told otherwise, and
+       ran out of the card instead of wrapping. */
+    .history-main { width: 100%; }
+    .history-domain { white-space: normal; overflow-wrap: anywhere; }
     .history-item-actions,
     .monitor-actions { width: 100%; }
     .history-item-actions button,
@@ -2161,7 +2179,20 @@ button.score-item:hover::after { color: var(--accent); }
     input[type="text"],
     input[type="email"],
     input[type="password"],
-    select { min-height: 44px; font-size: 16px; }
+    input[type="search"],
+    input[type="number"],
+    input[type="url"],
+    input[type="date"],
+    input[type="time"],
+    select { min-height: 44px; }
+    /* Under 16px an iPhone zooms the page in on focus and leaves it there.
+       !important: a dozen component rules set a smaller size with a class,
+       and each one missed is a page that jumps. */
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea { font-size: 16px !important; }
+    input[type="checkbox"],
+    input[type="radio"] { width: 20px; height: 20px; }
 }
 
 /* The toggle checkbox is hidden from sight but not from the keyboard: using
@@ -2960,8 +2991,8 @@ button.btn-danger:hover:not(:disabled) { background: var(--red); border-color: v
 .btn-ghost.danger { color: var(--red); }
 
 /* Tools -> Mail test */
-.mt-form { display: grid; gap: 0.75rem; margin-top: 0.75rem; }
-.mt-form label { display: grid; gap: 0.3rem; font-size: 0.85rem; color: var(--text-muted); }
+.mt-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; margin-top: 0.75rem; }
+.mt-form label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; font-size: 0.85rem; color: var(--text-muted); }
 .mt-form textarea { width: 100%; font-family: var(--font-mono); font-size: 0.8rem; resize: vertical; }
 .mt-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .data-table tr.mt-border td { background: var(--accent-glow); }
@@ -3202,8 +3233,10 @@ span.pf-shield { cursor: default; }
 
 /* ===== Lists of what happened: Monitor events, Domain changes ===== */
 .monitor-section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; }
-.lv-filters { display: grid; gap: 0.75rem; }
-.lv-row { display: flex; flex-wrap: wrap; gap: 0.6rem 0.9rem; align-items: center; }
+.lv-filters { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+.lv-row { display: flex; flex-wrap: wrap; gap: 0.6rem 0.9rem; align-items: center; min-width: 0; }
+/* A select is as wide as its longest option, and a monitor is named after its host. */
+.lv-row select { max-width: 100%; }
 .lv-row input[type="search"] { flex: 1 1 260px; }
 .lv-row input[type="date"] { width: auto; }
 .lv-label { font-size: 0.78rem; color: var(--text-muted); min-width: 5.5rem; }

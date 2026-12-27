@@ -21,7 +21,17 @@
   "The file needs four things: `version: STSv1`, `mode: enforce`, an `mx:` line per mail server, and `max_age:` in seconds.": "Het bestand heeft vier dingen nodig: `version: STSv1`, `mode: enforce`, een `mx:`-regel per mailserver, en `max_age:` in seconden.",
   "Injected markup can carry its own script in a data: address, so the policy stops no cross-site scripting. Remove data: here; images can keep it.": "Geïnjecteerde opmaak kan zijn eigen script meenemen in een data:-adres, dus het beleid houdt geen cross-site scripting tegen. Haal data: hier weg; bij afbeeldingen mag het blijven.",
   "The OVH endpoint must be one of OVHcloud's own, such as https://eu.api.ovh.com/1.0": "Het OVH-endpoint moet er een van OVHcloud zelf zijn, zoals https://eu.api.ovh.com/1.0",
-  "Not applicable: the certificate names no responder": "Niet van toepassing: het certificaat noemt geen responder"
+  "Not applicable: the certificate names no responder": "Niet van toepassing: het certificaat noemt geen responder",
+  "an uppercase letter": "een hoofdletter",
+  "a lowercase letter": "een kleine letter",
+  "a digit": "een cijfer",
+  "a special character": "een bijzonder teken",
+  "MFA is not enabled.": "MFA is niet ingeschakeld.",
+  "Delete this user?": "Deze gebruiker verwijderen?",
+  "due": "aan de beurt",
+  "events": "gebeurtenissen",
+  "Disable": "Uitschakelen",
+  "off": "uit"
  },
  "patterns": [
   [
@@ -43,6 +53,50 @@
   [
    "(.+?):\\ not\\ measured",
    "$1: niet gemeten"
+  ],
+  [
+   "At\\ least\\ (.+?)\\ characters",
+   "Minstens $1 tekens"
+  ],
+  [
+   "Role\\ for\\ (.+?)",
+   "Rol van $1"
+  ],
+  [
+   "Within\\ reach:\\ (.+?)",
+   "Binnen bereik: $1"
+  ],
+  [
+   "Possibly\\ within\\ reach:\\ (.+?)",
+   "Mogelijk binnen bereik: $1"
+  ],
+  [
+   "Not\\ seen:\\ (.+?)",
+   "Niet gezien: $1"
+  ],
+  [
+   "Not\\ measured:\\ (.+?)",
+   "Niet gemeten: $1"
+  ],
+  [
+   "Could\\ not\\ be\\ measured:\\ (.+?)",
+   "Kon niet worden gemeten: $1"
+  ],
+  [
+   "(.+?)\\ new",
+   "$1 nieuw"
+  ],
+  [
+   "(.+?)\\ new\\ ·\\ (.+?)\\ test/acceptance",
+   "$1 nieuw · $2 test/acceptatie"
+  ],
+  [
+   "A\\ Content\\-Security\\-Policy\\ is\\ present,\\ so\\ the\\ foundation\\ is\\ there\\.\\ These\\ parts\\ weaken\\ it:\\ \\-\\ (.+?)",
+   "Er is een Content-Security-Policy, dus de basis staat. Deze onderdelen verzwakken hem: - $1"
+  ],
+  [
+   "(.+?)\\ new\\ ·",
+   "$1 nieuw ·"
   ]
  ]
 }

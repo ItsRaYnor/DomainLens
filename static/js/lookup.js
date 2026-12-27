@@ -649,7 +649,7 @@ async function initRemediate() {
         list.innerHTML = scans.length
             ? '<table class="data-table"><tbody>' + scans.map(s =>
                 `<tr><td><a href="/remediate/domain/${encodeURIComponent(s.domain)}">${esc(s.domain)}</a></td>
-                     <td>${esc(new Date(s.created_at).toLocaleDateString())}</td>
+                     <td class="nowrap">${esc(new Date(s.created_at).toLocaleDateString())}</td>
                      <td>${esc(s.grade || '')}</td></tr>`).join('') + '</tbody></table>'
             : '<p class="history-empty">No scans yet</p>';
     } catch (e) {
