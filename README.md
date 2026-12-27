@@ -334,6 +334,7 @@ DomainLens/
 ├── servicenow.py                # ServiceNow Table API incident helper
 ├── osint.py                     # Open-source OSINT collectors
 ├── hubspot_cf.py                # HubSpot behind Cloudflare scanner
+├── tls_groups.py                # Key exchange groups, post-quantum, 0-RTT (asked in the TLS protocol)
 ├── ncsc_tls.py                  # NCSC-NL TLS Guidelines 2025-05 assessment
 ├── auth.py                      # OAuth2 / OIDC / local users / MFA
 ├── saml_sp.py                   # SAML 2.0 SP (signature-validated)
@@ -395,6 +396,7 @@ Full scans (and any scan that includes `tls_deep` / `ncsc_tls`) produce an `ncsc
 - Protocol levels: TLS 1.3 = Good, TLS 1.2 = Sufficient, TLS 1.0/1.1/SSL = Insufficient
 - Cipher suite components (key exchange, auth, bulk encryption, hash) rated Good / Sufficient / To be phased out / Insufficient
 - Cipher suite **order** (internet.nl "Volgorde van cipher suites"): pairwise TLS 1.2 probes verify the server ranks Good/Sufficient AEAD suites above phase-out/insufficient ones (N/A when only Good/Sufficient are offered)
+- Key exchange groups in TLS 1.3, including post-quantum hybrids (X25519MLKEM768 and others), 0-RTT, and extended master secret and secure renegotiation in TLS 1.2
 - TLS compression, certificate key size (RSA/ECDSA), and actionable findings with remediation
 - Results appear in the SSL/TLS tab, score overview, recommendations, and printable report
 

@@ -1679,6 +1679,35 @@ function ncscLevelBadge(level) {
     return map[level] || 'badge-warn';
 }
 
+// How keys are agreed. "Not measured" is never shown as "no".
+function renderKeyExchange(kx) {
+    if (!kx || !kx.tls13) return '';
+    const badge = (cls, text) => `<span class="badge ${cls}">${escapeHtml(text)}</span>`;
+    const none = badge('badge-info', 'Not measured');
+    const row = (name, value) => `<p><strong>${name}</strong> ${value}</p>`;
+    let html = '';
+    if (kx.tls13.state === 'not_applicable') {
+        html += row('Post-quantum key exchange:', badge('badge-info', 'Not applicable') + ' <span>It needs TLS 1.3.</span>');
+    } else {
+        html += row('Post-quantum key exchange:', kx.post_quantum === true ? badge('badge-pass', 'Yes')
+            : kx.post_quantum === false ? badge('badge-info', 'No') : none);
+        const groups = kx.tls13.groups || [];
+        if (groups.length) {
+            html += row('Key exchange groups in TLS 1.3:', groups
+                .map(g => `<span class="badge ${ncscLevelBadge(g.level)}" translate="no">${escapeHtml(g.name)}</span>`).join(' ')
+                + (kx.tls13.state === 'partial' ? ' <span class="muted">Not every group could be asked.</span>' : ''));
+        }
+        html += row('0-RTT:', kx.early_data === true ? badge('badge-warn', 'On')
+            : kx.early_data === false ? badge('badge-pass', 'Off') : none);
+    }
+    if (kx.extended_master_secret !== null && kx.extended_master_secret !== undefined) {
+        const yes = v => (v ? badge('badge-pass', 'Yes') : badge('badge-warn', 'No'));
+        html += row('Extended master secret (TLS 1.2):', yes(kx.extended_master_secret));
+        html += row('Secure renegotiation (TLS 1.2):', yes(kx.secure_renegotiation));
+    }
+    return html;
+}
+
 function renderNcscTls(data) {
     const el = $('ncscTlsContent');
     if (!el) return;
@@ -1720,6 +1749,8 @@ function renderNcscTls(data) {
             ${escapeHtml(data.certificate.detail || '')}
         </p>`;
     }
+
+    html += renderKeyExchange(data.key_exchange);
 
     html += '<p class="login-hint ncsc-where">The NCSC level of each cipher suite and the cipher order are under Cipher Suites, '
         + 'the level of each protocol under Protocol Support. What to change is in Advice.</p>';

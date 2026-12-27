@@ -21,9 +21,7 @@ GUIDELINE_URL = (
     "https://www.ncsc.nl/en/transport-layer-security-tls/tls-security-guidelines"
 )
 GUIDELINE_PDF = (
-    "https://www.ncsc.nl/binaries/ncsc/documenten/publicaties/2025/juni/01/"
-    "ict-beveiligingsrichtlijnen-voor-transport-layer-security-2025-05/"
-    "Publication_TLS-Security+guidelines-2025-05_ENG.pdf"
+    "https://www.ncsc.nl/api/media/sites/default/files/TLS-Security%20guidelines-2025-05.pdf"
 )
 
 LEVEL_GOOD = "good"
@@ -262,6 +260,88 @@ def _severity_for_level(level: str) -> str:
     }.get(level, "medium")
 
 
+# Table 3, under the names OpenSSL prints.
+_LISTED_CURVES = frozenset((
+    "prime256v1", "secp256r1", "secp384r1", "secp521r1", "secp224r1",
+    "brainpoolP256r1", "brainpoolP384r1", "brainpoolP512r1",
+))
+
+_GROUPS_FIX = (
+    "Nginx: `ssl_ecdh_curve X25519MLKEM768:X25519:secp256r1:secp384r1;`. "
+    "Apache: `SSLOpenSSLConfCmd Groups X25519MLKEM768:X25519:secp256r1:secp384r1`. "
+    "X25519MLKEM768 needs OpenSSL 3.5 or newer; with an older one leave that name out, or the "
+    "server does not start. Behind a CDN this is a setting of the CDN."
+)
+
+
+def _assess_key_exchange(kx: dict) -> tuple[list, list]:
+    """(findings, levels) for how keys are agreed: Tables 6, 7, 11 and 13."""
+    findings, levels = [], []
+    groups = (kx.get("tls13") or {}).get("groups") or []
+
+    def named(level):
+        return [g["name"] for g in groups if g.get("level") == level]
+
+    # Low, although the level is Insufficient: 103 bits is short of what the
+    # guidelines ask, not within reach, and browsers choose a curve. OpenSSL
+    # offers these groups unless told otherwise.
+    for level, fid, word in ((LEVEL_INSUFFICIENT, "kx-group-insufficient", "Insufficient"),
+                             (LEVEL_PHASED_OUT, "kx-group-phased-out", "To be phased out")):
+        names = named(level)
+        if names:
+            levels.append(level)
+            findings.append(_finding(
+                fid, "low",
+                f"Key exchange group rated {word}",
+                f"In TLS 1.3 the server accepts {', '.join(names)}. NCSC 2025-05 (Table 7) rates this {word}. "
+                "Many servers offer it because their TLS library does so by default.",
+                level, _GROUPS_FIX,
+                retest="Re-run DomainLens SSL/TLS and confirm that only X25519, secp and MLKEM groups are listed.",
+            ))
+    if kx.get("post_quantum") is False:
+        # A note, not a defect: the guidelines rate ECDHE Sufficient.
+        findings.append(_finding(
+            "kx-no-post-quantum", "info",
+            "No post-quantum key exchange",
+            "Traffic recorded today can be decrypted later, once a quantum computer can break the current key "
+            "exchange. NCSC 2025-05 rates only the hybrid groups with ML-KEM as Good. This matters most for "
+            "data that has to stay secret for years.",
+            LEVEL_SUFFICIENT, _GROUPS_FIX,
+            retest="Re-run DomainLens SSL/TLS and confirm that a group with MLKEM is listed.",
+        ))
+    if kx.get("early_data") is True:
+        findings.append(_finding(
+            "tls13-early-data", "low",
+            "0-RTT is on",
+            "The server accepts data in the first message of a resumed TLS 1.3 connection. An attacker can send "
+            "that message again. NCSC 2025-05 (Table 13) rates this Insufficient unless the application is "
+            "built for it, which cannot be seen from outside.",
+            LEVEL_INSUFFICIENT,
+            "Switch it off unless the application refuses repeated requests (RFC 8470). Nginx: "
+            "`ssl_early_data off;`. Cloudflare: Speed settings, 0-RTT Connection Resumption.",
+        ))
+    if kx.get("secure_renegotiation") is False:
+        findings.append(_finding(
+            "tls12-renegotiation", "low",
+            "Secure renegotiation not confirmed by the server",
+            "In TLS 1.2 the server does not confirm the renegotiation_info extension (RFC 5746). Without it, "
+            "renegotiation is Insufficient in NCSC 2025-05 (Table 11). Whether the server allows "
+            "renegotiation at all was not tested.",
+            LEVEL_INSUFFICIENT,
+            "Update the TLS library, or switch renegotiation off.",
+        ))
+    if kx.get("extended_master_secret") is False:
+        findings.append(_finding(
+            "tls12-extended-master-secret", "low",
+            "Extended master secret not supported",
+            "In TLS 1.2 the server does not support extended_master_secret (RFC 7627), which ties the keys to "
+            "the connection they were made for. NCSC 2025-05 (section 4.1) asks for it.",
+            LEVEL_SUFFICIENT,
+            "Update the TLS library, or offer TLS 1.3 only: there it is built in.",
+        ))
+    return findings, levels
+
+
 def assess_certificate_key(cert: Optional[dict], bits: Optional[int] = None) -> dict:
     """Assess RSA/ECDSA key parameters when available (Table 3 / Table 4)."""
     result = {
@@ -282,8 +362,18 @@ def assess_certificate_key(cert: Optional[dict], bits: Optional[int] = None) -> 
     key_type = (cert or {}).get("key_type") or (cert or {}).get("pubkey_type") or "RSA"
     key_type = str(key_type).upper()
 
+    if key_type.startswith("ED"):       # Table 5: Ed25519 and Ed448
+        result["level"] = LEVEL_SUFFICIENT
+        result["label"] = _LEVEL_LABEL[LEVEL_SUFFICIENT]
+        result["detail"] = f"EdDSA key ({key_type.title()})"
+        return result
+
     if "EC" in key_type or "ECDSA" in key_type:
-        if bits >= 256:
+        curve = str((cert or {}).get("key_curve") or "")
+        if curve and curve not in _LISTED_CURVES:
+            # Table 3: "other curves". Its size says nothing in its favour.
+            level = LEVEL_INSUFFICIENT
+        elif bits >= 256:
             level = LEVEL_SUFFICIENT
         elif bits >= 224:
             level = LEVEL_PHASED_OUT
@@ -291,7 +381,7 @@ def assess_certificate_key(cert: Optional[dict], bits: Optional[int] = None) -> 
             level = LEVEL_INSUFFICIENT
         result["level"] = level
         result["label"] = _LEVEL_LABEL[level]
-        result["detail"] = f"ECDSA/EC key size {bits} bit"
+        result["detail"] = f"ECDSA/EC key size {bits} bit" + (f" ({curve})" if level == LEVEL_INSUFFICIENT and curve else "")
         return result
 
     # RSA modulus (Table 4)
@@ -485,6 +575,11 @@ def assess(tls_deep: Optional[dict] = None, *, cert_key_bits: Optional[int] = No
             "Enable OCSP stapling on the TLS terminator.",
         ))
 
+    key_exchange = tls_deep.get("key_exchange") or {}
+    kx_findings, kx_levels = _assess_key_exchange(key_exchange)
+    findings += kx_findings
+    overall_parts += kx_levels
+
     cipher_order = tls_deep.get("cipher_order") or {}
     if cipher_order.get("applicable") and cipher_order.get("pass") is False:
         findings.append(_finding(
@@ -624,6 +719,7 @@ def assess(tls_deep: Optional[dict] = None, *, cert_key_bits: Optional[int] = No
         },
         "cipher_order": cipher_order,
         "signature_hashes": sig_hashes,
+        "key_exchange": key_exchange,
         "compression": {
             "enabled": compression,
             "level": LEVEL_INSUFFICIENT if compression else LEVEL_GOOD,

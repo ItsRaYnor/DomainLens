@@ -52,6 +52,7 @@ import servicenow
 import osint
 import hubspot_cf
 import ncsc_tls
+import tls_groups
 import api_tokens
 import audit_log
 import auth
@@ -1878,6 +1879,12 @@ def _peer_cert_key_info(domain, port=443):
                 info["key_type"] = "RSA"
             elif "Public Key Algorithm: id-ecPublicKey" in text or "ASN1 OID" in text:
                 info["key_type"] = "EC"
+                curve = re.search(r"ASN1 OID:\s*(\S+)", text)
+                if curve:
+                    info["key_curve"] = curve.group(1)
+            elif edwards := re.search(r"Public Key Algorithm: (ED25519|ED448)", text, re.IGNORECASE):
+                info["key_type"] = edwards.group(1).upper()
+                info["key_bits"] = 256 if info["key_type"] == "ED25519" else 456
             m = re.search(r"Public-Key:\s*\((\d+)\s*bit\)", text)
             if m:
                 info["key_bits"] = int(m.group(1))
@@ -2371,6 +2378,8 @@ def check_tls_deep(domain, port=443):
         ciphers = _enumerate_ciphers(domain, port)
         cipher_order = check_cipher_order(domain, port, ciphers)
         signature_hashes = check_tls_signature_hashes(domain, port)
+        offered = {p["name"]: p.get("supported") for p in protocols}
+        key_exchange = tls_groups.check(domain, port, tls13=offered.get("TLS 1.3"), tls12=offered.get("TLS 1.2"))
         cert = cert or _get_cert_details(domain, port)
         has_ocsp = _check_ocsp_stapling(domain, port)
         has_compression = _check_tls_compression(domain, port)
@@ -2413,6 +2422,7 @@ def check_tls_deep(domain, port=443):
             },
             "cipher_order": cipher_order,
             "signature_hashes": signature_hashes,
+            "key_exchange": key_exchange,
             "certificate": cert,
             "ocsp_stapling": has_ocsp,
             "tls_compression": has_compression,

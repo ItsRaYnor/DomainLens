@@ -1,0 +1,26 @@
+# How a server agrees on keys (NCSC TLS guidelines 2025-05), added in 0.2.6.
+Post-quantum key exchange:	Post-quantum sleuteluitwisseling:
+Key exchange groups in TLS 1.3:	Sleuteluitwisselingsgroepen in TLS 1.3:
+It needs TLS 1.3.	Daarvoor is TLS 1.3 nodig.
+Not every group could be asked.	Niet elke groep kon worden gevraagd.
+0-RTT:	0-RTT:
+Extended master secret (TLS 1.2):	Extended master secret (TLS 1.2):
+Secure renegotiation (TLS 1.2):	Veilige heronderhandeling (TLS 1.2):
+Key exchange group rated Insufficient	Sleuteluitwisselingsgroep met niveau Onvoldoende
+Key exchange group rated To be phased out	Sleuteluitwisselingsgroep met niveau Uit te faseren
+In TLS 1.3 the server accepts {}. NCSC 2025-05 (Table 7) rates this Insufficient. Many servers offer it because their TLS library does so by default.	In TLS 1.3 accepteert de server {}. NCSC 2025-05 (tabel 7) beoordeelt dit als Onvoldoende. Veel servers bieden dit aan omdat hun TLS-bibliotheek dat standaard doet.
+In TLS 1.3 the server accepts {}. NCSC 2025-05 (Table 7) rates this To be phased out. Many servers offer it because their TLS library does so by default.	In TLS 1.3 accepteert de server {}. NCSC 2025-05 (tabel 7) beoordeelt dit als Uit te faseren. Veel servers bieden dit aan omdat hun TLS-bibliotheek dat standaard doet.
+Nginx: `ssl_ecdh_curve X25519MLKEM768:X25519:secp256r1:secp384r1;`. Apache: `SSLOpenSSLConfCmd Groups X25519MLKEM768:X25519:secp256r1:secp384r1`. X25519MLKEM768 needs OpenSSL 3.5 or newer; with an older one leave that name out, or the server does not start. Behind a CDN this is a setting of the CDN.	Nginx: `ssl_ecdh_curve X25519MLKEM768:X25519:secp256r1:secp384r1;`. Apache: `SSLOpenSSLConfCmd Groups X25519MLKEM768:X25519:secp256r1:secp384r1`. X25519MLKEM768 vraagt OpenSSL 3.5 of nieuwer; laat die naam bij een oudere versie weg, anders start de server niet. Achter een CDN is dit een instelling van het CDN.
+Re-run DomainLens SSL/TLS and confirm that only X25519, secp and MLKEM groups are listed.	Voer DomainLens SSL/TLS opnieuw uit en controleer dat er alleen X25519-, secp- en MLKEM-groepen staan.
+No post-quantum key exchange	Geen post-quantum sleuteluitwisseling
+Traffic recorded today can be decrypted later, once a quantum computer can break the current key exchange. NCSC 2025-05 rates only the hybrid groups with ML-KEM as Good. This matters most for data that has to stay secret for years.	Verkeer dat vandaag wordt opgenomen, kan later worden ontsleuteld zodra een quantumcomputer de huidige sleuteluitwisseling kan breken. NCSC 2025-05 beoordeelt alleen de hybride groepen met ML-KEM als Goed. Dit telt het zwaarst voor gegevens die jaren geheim moeten blijven.
+Re-run DomainLens SSL/TLS and confirm that a group with MLKEM is listed.	Voer DomainLens SSL/TLS opnieuw uit en controleer dat er een groep met MLKEM staat.
+0-RTT is on	0-RTT staat aan
+The server accepts data in the first message of a resumed TLS 1.3 connection. An attacker can send that message again. NCSC 2025-05 (Table 13) rates this Insufficient unless the application is built for it, which cannot be seen from outside.	De server accepteert gegevens in het eerste bericht van een hervatte TLS 1.3-verbinding. Een aanvaller kan dat bericht opnieuw versturen. NCSC 2025-05 (tabel 13) beoordeelt dit als Onvoldoende, tenzij de applicatie erop is gebouwd. Dat is van buitenaf niet te zien.
+Switch it off unless the application refuses repeated requests (RFC 8470). Nginx: `ssl_early_data off;`. Cloudflare: Speed settings, 0-RTT Connection Resumption.	Zet het uit, tenzij de applicatie herhaalde verzoeken weigert (RFC 8470). Nginx: `ssl_early_data off;`. Cloudflare: instellingen onder Speed, 0-RTT Connection Resumption.
+Secure renegotiation not confirmed by the server	Veilige heronderhandeling niet bevestigd door de server
+In TLS 1.2 the server does not confirm the renegotiation_info extension (RFC 5746). Without it, renegotiation is Insufficient in NCSC 2025-05 (Table 11). Whether the server allows renegotiation at all was not tested.	In TLS 1.2 bevestigt de server de extensie renegotiation_info (RFC 5746) niet. Zonder die extensie is heronderhandeling Onvoldoende in NCSC 2025-05 (tabel 11). Of de server heronderhandeling toestaat, is niet getest.
+Update the TLS library, or switch renegotiation off.	Werk de TLS-bibliotheek bij of zet heronderhandeling uit.
+Extended master secret not supported	Extended master secret wordt niet ondersteund
+In TLS 1.2 the server does not support extended_master_secret (RFC 7627), which ties the keys to the connection they were made for. NCSC 2025-05 (section 4.1) asks for it.	In TLS 1.2 ondersteunt de server extended_master_secret (RFC 7627) niet. Die extensie koppelt de sleutels aan de verbinding waarvoor ze zijn gemaakt. NCSC 2025-05 (paragraaf 4.1) vraagt erom.
+Update the TLS library, or offer TLS 1.3 only: there it is built in.	Werk de TLS-bibliotheek bij of bied alleen TLS 1.3 aan: daar zit het ingebouwd.

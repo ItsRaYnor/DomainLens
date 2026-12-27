@@ -64,6 +64,12 @@ DomainLens's own strength rating and the NCSC level side by side, and the cipher
 it. The NCSC card keeps the overall verdict; the level of each protocol is under **Protocol
 Support**.
 
+The NCSC card also shows how keys are agreed: whether the server offers **post-quantum key
+exchange** (a hybrid group with ML-KEM), every group it accepts in TLS 1.3, whether 0-RTT is on,
+and two extensions in TLS 1.2. The scan sends a ClientHello without a key and reads which group the
+server asks for, so it needs no post-quantum support itself. "Not measured" means the server gave
+no usable answer.
+
 ### Web security & CSP
 
 The **HTTP Headers** check now also analyses:

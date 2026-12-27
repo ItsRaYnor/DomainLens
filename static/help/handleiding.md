@@ -78,6 +78,12 @@ Naast de titel staat de rating. Onder de kop van het resultaat zet **Add to unit
 
 > Een scan die een site niet kan bereiken (time-out, geoblokkade, poort dicht) meldt "niet gemeten". Dat is geen bevinding over het domein. Scan opnieuw, of controleer het vanaf een andere plek.
 
+### Post-quantum en TLS
+
+De kaart **NCSC TLS** op het tabblad **SSL/TLS** laat zien of een server post-quantum sleuteluitwisseling aanbiedt. Dat beschermt tegen iemand die nu verkeer opneemt en het later ontsleutelt, als quantumcomputers dat kunnen. Het NCSC beoordeelt alleen de hybride groepen met ML-KEM als Goed, zoals X25519MLKEM768. Hybride betekent: een klassieke en een nieuwe methode samen, zodat de verbinding veilig blijft als een van de twee wordt gebroken.
+
+Ontbreekt het, dan krijg je een opmerking en geen lagere rating. Begin bij systemen met gegevens die jaren geheim moeten blijven. Voor nginx en Apache is OpenSSL 3.5 of nieuwer nodig; achter een CDN regelt het CDN dit.
+
 ### Een risico accepteren
 
 Een bevinding die je bewust laat staan, accepteert een beheerder met **Accept risk…** onder de bevinding: met een reden, een eigenaar en een einddatum. Een geaccepteerd risico telt niet meer mee voor de rating. Na de einddatum telt het weer.

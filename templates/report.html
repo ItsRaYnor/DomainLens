@@ -426,6 +426,19 @@
             <span class="{{ 'ok' if ncsc.pass else 'bad' }}">{{ ncsc.overall_label or ncsc.overall_level }}</span>
             — <a href="{{ ncsc.guideline_url }}">{{ ncsc.guideline }}</a>
         </p>
+        {% set kx = ncsc.key_exchange or {} %}
+        {% if kx.tls13 %}
+        <p>
+            <strong>Post-quantum key exchange:</strong>
+            {% if kx.tls13.state == 'not_applicable' %}<span class="muted">Not applicable</span>
+            {% elif kx.post_quantum is sameas true %}<span class="ok">Yes</span>
+            {% elif kx.post_quantum is sameas false %}<span>No</span>
+            {% else %}<span class="muted">Not measured</span>{% endif %}
+        </p>
+        {% if kx.tls13.groups %}
+        <p><strong>Key exchange groups in TLS 1.3:</strong> <span class="mono" translate="no">{{ kx.tls13.groups | map(attribute='name') | join(', ') }}</span></p>
+        {% endif %}
+        {% endif %}
         {% set order = ncsc.cipher_order or results.tls_deep.cipher_order or {} %}
         {% if order %}
         <p>
