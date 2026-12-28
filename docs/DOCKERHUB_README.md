@@ -12,18 +12,28 @@ Source & full documentation: https://github.com/ItsRaYnor/DomainLens
 
 ## Quick start
 
+DomainLens needs a secret key of your own. Make one, and keep it somewhere safe:
+
+```bash
+export DOMAINLENS_SECRET_KEY="$(openssl rand -hex 32)"
+echo "$DOMAINLENS_SECRET_KEY"
+```
+
 ```bash
 docker run -d \
   --name domainlens \
   -p 5050:5000 \
   -v domainlens-data:/data \
-  -e DOMAINLENS_SECRET_KEY=change-me-openssl-rand-hex-32 \
+  -e DOMAINLENS_SECRET_KEY \
   itsraynor/domainlens:latest
 ```
 
 Open **http://localhost:5050**, enter a domain, and click **Scan**.
 
 ## Docker Compose
+
+Put `DOMAINLENS_SECRET_KEY=` followed by your key in a `.env` file beside the compose file
+(Portainer: the environment variables of the stack).
 
 ```yaml
 services:
@@ -33,7 +43,7 @@ services:
     ports:
       - "5050:5000"
     environment:
-      DOMAINLENS_SECRET_KEY: "change-me-openssl-rand-hex-32"
+      DOMAINLENS_SECRET_KEY: ${DOMAINLENS_SECRET_KEY:-}
       DOMAINLENS_DB: /data/domainlens.db
       DOMAINLENS_HOST: 0.0.0.0
       DOMAINLENS_MONITOR_AUTORUN: "1"
@@ -45,6 +55,9 @@ volumes:
   domainlens-data:
 ```
 
+Does the container keep restarting? Look at `docker logs domainlens`: without a key of your own, a
+new installation does not start, and the log says what to do.
+
 Ready-to-use Portainer/Synology stacks: see `docker-compose.portainer.yml`
 and `docker-compose.dockerhub.yml` in the GitHub repo.
 
@@ -52,7 +65,7 @@ and `docker-compose.dockerhub.yml` in the GitHub repo.
 
 | Variable | Purpose |
 |---|---|
-| `DOMAINLENS_SECRET_KEY` | Encrypts stored integration credentials and signs session cookies. **Set this once and keep it** — changing it locks out previously stored credentials. |
+| `DOMAINLENS_SECRET_KEY` | **Required.** Encrypts stored integration credentials and signs session cookies. **Set this once and keep it** — changing it locks out previously stored credentials. |
 | `DOMAINLENS_DB` | Path to the SQLite database (default `/data/domainlens.db`) |
 | `DOMAINLENS_HOST` / `DOMAINLENS_PORT` | Bind address and port (default `0.0.0.0:5000`) |
 | `DOMAINLENS_MONITOR_AUTORUN` | Background scheduler for recurring monitors, `1`/`0` |

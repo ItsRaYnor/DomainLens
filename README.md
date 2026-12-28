@@ -114,9 +114,15 @@ Enter a domain name (e.g. `example.com`) and click **Scan**. You can choose whic
 
 ### Docker / continuous monitoring
 
+DomainLens needs a secret key of your own. Make one and put it in a `.env` file beside
+`docker-compose.yml`; without it, a new installation does not start and the log says why:
+
 ```bash
+echo "DOMAINLENS_SECRET_KEY=$(openssl rand -hex 32)" >> .env
 docker compose up --build -d
 ```
+
+Keep that key safe: stored credentials cannot be read without it.
 
 The app then runs on **http://127.0.0.1:5050** and stores the SQLite database in a Docker volume.
 
@@ -156,7 +162,7 @@ Important environment variables:
   to sit in the compose file. `DOMAINLENS_SECRET_KEY` itself always stays an
   environment variable — it is the key that protects the rest.
 - `OAUTH_ENABLED` / `OAUTH_PROVIDER` / `OAUTH_CLIENT_ID` / `OAUTH_CLIENT_SECRET` — OAuth2 login
-- `DOMAINLENS_SECRET_KEY` — Flask session secret (set this in production)
+- `DOMAINLENS_SECRET_KEY` — **required in Docker**: signs sessions and encrypts stored credentials. Make your own with `openssl rand -hex 32`
 - `OAUTH_REQUIRE_LOGIN` — require authentication for UI/API when OAuth is enabled
 - `OAUTH_ALLOWED_EMAILS` / `OAUTH_ALLOWED_DOMAINS` — optional allowlists
 - `AUTH_LOCAL_ENABLED` / `AUTH_REQUIRE_LOGIN` — local email/password users
@@ -170,7 +176,7 @@ Important environment variables:
 ### Security notes
 
 - **Bind address** defaults to `127.0.0.1` (localhost). The app ships with authentication **off**, so only expose it on `0.0.0.0` (via `DOMAINLENS_HOST`) after enabling authentication. Docker sets `DOMAINLENS_HOST=0.0.0.0` and should be run behind auth/a reverse proxy.
-- **Session secret**: if `DOMAINLENS_SECRET_KEY` is unset, a cryptographically random secret is generated and persisted (never derived from public config). Set it explicitly for multi-instance deployments.
+- **Session secret**: if `DOMAINLENS_SECRET_KEY` is unset, a cryptographically random secret is generated and persisted (never derived from public config). A new Docker installation does not start without a key, and no new installation starts with an example value. Set it explicitly for multi-instance deployments.
 - **SAML** requires a configured IdP certificate and verifies assertion signatures (via `signxml`); XML is parsed with `defusedxml`. Unsigned assertions are refused unless an operator explicitly opts into the insecure `allow_unsigned` mode with no certificate configured.
 - **Weak-auth** findings never persist the discovered password in plaintext — it is masked in the scan history, exports, and UI.
 - `/health` exposes only `status` + `version` to unauthenticated callers; detailed config is admin-only when auth is enabled.
@@ -185,7 +191,8 @@ OAUTH_REQUIRE_LOGIN=1
 OAUTH_PROVIDER=google
 OAUTH_CLIENT_ID=...
 OAUTH_CLIENT_SECRET=...
-DOMAINLENS_SECRET_KEY=long-random-string
+# Required, your own key: openssl rand -hex 32
+DOMAINLENS_SECRET_KEY=
 OAUTH_REDIRECT_URI=https://your-host/auth/callback
 # Optional allowlists:
 # OAUTH_ALLOWED_DOMAINS=yourcompany.com
@@ -206,7 +213,8 @@ OAUTH_PROVIDER=azure
 AZURE_TENANT_ID=<Directory (tenant) ID>
 AZURE_CLIENT_ID=<Application (client) ID>
 AZURE_CLIENT_SECRET=<client secret>
-DOMAINLENS_SECRET_KEY=long-random-string
+# Required, your own key: openssl rand -hex 32
+DOMAINLENS_SECRET_KEY=
 # AZURE_REDIRECT_URI=https://your-host/auth/callback
 # AZURE_CLOUD=public
 ```
@@ -236,7 +244,8 @@ Details: [docs/SCIM_AND_SSO.md](docs/SCIM_AND_SSO.md).
 ```bash
 AUTH_LOCAL_ENABLED=1
 AUTH_REQUIRE_LOGIN=1
-DOMAINLENS_SECRET_KEY=long-random-string
+# Required, your own key: openssl rand -hex 32
+DOMAINLENS_SECRET_KEY=
 LOCAL_ADMIN_EMAIL=admin@example.com
 LOCAL_ADMIN_PASSWORD='ChangeMe-Now-12!'
 # Optional policy / MFA:

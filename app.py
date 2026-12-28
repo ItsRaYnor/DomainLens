@@ -55,6 +55,7 @@ import hubspot_cf
 import ncsc_tls
 import tls_groups
 import api_tokens
+import app_secret as secret_key
 import audit_log
 import auth
 import discovery
@@ -159,6 +160,12 @@ def _configure_trusted_proxies(flask_app):
 _trusting_proxy = _configure_trusted_proxies(app)
 _settings = domainlens_config.load_settings()
 domainlens_config.apply_database_env(_settings)
+if __name__ == "__main__":
+    # Before the tables are made, and with the log set up: this is the one
+    # message a new user has to see.
+    log_setup.configure(_settings.server()["log_level"], _settings.server().get("log_format", "text"))
+    if not secret_key.check_at_startup(db._db_path()):
+        raise SystemExit(1)
 db.init_db()
 auth.init_app(app)
 scim.register_routes(app)
