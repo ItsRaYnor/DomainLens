@@ -42,7 +42,8 @@ OAUTH_PROVIDER=azure
 AZURE_TENANT_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
 AZURE_CLIENT_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
 AZURE_CLIENT_SECRET=your-client-secret
-DOMAINLENS_SECRET_KEY=long-random-string
+# Required, your own key: openssl rand -hex 32
+DOMAINLENS_SECRET_KEY=
 # Optional explicit redirect (otherwise DomainLens builds /auth/callback):
 # AZURE_REDIRECT_URI=https://your-host/auth/callback
 # Optional cloud: public | usgov | china | germany

@@ -33,7 +33,8 @@ SCIM_AUTH_MODE=oauth          # oauth | bearer | both
 # Reuse Azure App Registration credentials (or dedicated SCIM_*):
 SCIM_CLIENT_ID=<app client id>          # or AZURE_CLIENT_ID
 SCIM_CLIENT_SECRET=<app client secret>  # or AZURE_CLIENT_SECRET
-DOMAINLENS_SECRET_KEY=long-random-string  # signs SCIM access tokens
+# Required, your own key (openssl rand -hex 32); signs SCIM access tokens
+DOMAINLENS_SECRET_KEY=
 ```
 
 In Entra **Provisioning** → Admin credentials:

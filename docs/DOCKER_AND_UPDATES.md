@@ -6,6 +6,12 @@
 - Runtime: `GET /api/version` and `GET /health` include `version`.
 - Override with `DOMAINLENS_VERSION` / `DOMAINLENS_GIT_SHA` / `DOMAINLENS_IMAGE*` env vars (set automatically in Docker builds).
 
+## A secret key of your own
+
+Every installation needs its own `DOMAINLENS_SECRET_KEY`. Make one with `openssl rand -hex 32` and set
+it in the compose file, in a `.env` file beside it, or in Portainer under the environment variables of
+the stack. A new installation does not start without it: `docker logs domainlens` then says what to do.
+
 ## Local / generic Compose
 
 ```bash

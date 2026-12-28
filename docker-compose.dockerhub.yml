@@ -21,17 +21,18 @@ services:
       # Host 5050 avoids Synology DSM (HTTP 5000 / HTTPS 5001)
       - "5050:5000"
     environment:
-      # --- Encryption key for stored credentials (SET THIS) -------------
+      # --- Your own secret key (REQUIRED) -------------------------------
+      # A new installation does not start without it; the log says so.
+      # Generate: openssl rand -hex 32
+      # Put the key here in place of ${...}, or set DOMAINLENS_SECRET_KEY in a
+      # .env file beside this one (Portainer: the stack's environment variables).
       # Protects the integration credentials and API keys you save in the UI
       # (Settings -> Optional API keys / Integration credentials). Because it
       # lives here and not in the database, a copy of the database alone does
-      # not reveal them. Leave it unset and DomainLens falls back to a secret
-      # stored in that same database, which is obfuscation, not encryption --
-      # the settings page will say so.
+      # not reveal them.
       # Also signs Flask session cookies; changing it logs everyone out AND
       # makes previously stored credentials unreadable, so set it once and keep it.
-      # Generate: openssl rand -hex 32
-      DOMAINLENS_SECRET_KEY: "change-me-openssl-rand-hex-32"
+      DOMAINLENS_SECRET_KEY: ${DOMAINLENS_SECRET_KEY:-}
       DOMAINLENS_DB: /data/domainlens.db
       DOMAINLENS_HOST: 0.0.0.0
       DOMAINLENS_PORT: 5000
