@@ -33,7 +33,7 @@ No: this server has no TLS 1.3	Nee: deze server heeft geen TLS 1.3
 Not applicable: no encryption offered	Niet van toepassing: geen versleuteling aangeboden
 The mail servers could not be looked up in DNS.	De mailservers konden niet in DNS worden opgezocht.
 This domain has no mail servers.	Dit domein heeft geen mailservers.
-Many networks block port 25, which a mail server is asked on. Then it is not measured.	Veel netwerken blokkeren poort 25, de poort van een mailserver. Dan is het niet gemeten.
+Many networks block port 25, which a mail server is asked on. Then it is not measured. That says nothing about the mail server.	Veel netwerken blokkeren poort 25, de poort van een mailserver. Dan is het niet gemeten. Dat zegt niets over de mailserver.
 No server gave a usable answer.	Geen enkele server gaf een bruikbaar antwoord.
 Web: yes	Web: ja
 Web: no	Web: nee
@@ -49,3 +49,7 @@ With a mail provider this is the provider's to switch on: ask when it is planned
 Run the Post-quantum check again.	Voer de check Post-quantum opnieuw uit.
 Post-quantum	Post-quantum
 Server	Server
+No connection on port 25.	Geen verbinding op poort 25.
+Connected, but the mail server said nothing.	Wel verbinding, maar de mailserver zei niets.
+The mail server turned the scan away.	De mailserver wees de scan af.
+The server gave no usable answer.	De server gaf geen bruikbaar antwoord.

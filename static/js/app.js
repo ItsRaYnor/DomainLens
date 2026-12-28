@@ -1700,6 +1700,14 @@ const PQ_STATES = {
     unmeasured: ['badge-info', 'Not measured'],
 };
 
+// Why a server could not be asked. A scan stored before 0.2.7 has no reason.
+const PQ_REASONS = {
+    no_connection: 'No connection on port 25.',
+    no_greeting: 'Connected, but the mail server said nothing.',
+    smtp_refused: 'The mail server turned the scan away.',
+    no_answer: 'The server gave no usable answer.',
+};
+
 function renderPostQuantum(data) {
     const el = $('postQuantumContent');
     if (!el || !data) return;
@@ -1707,21 +1715,24 @@ function renderPostQuantum(data) {
         el.innerHTML = `<p class="status status-warn">${escapeHtml(data.error || 'Not measured')}</p>`;
         return;
     }
-    const line = (name, r) => {
+    const line = (name, r, mail) => {
         const [cls, text] = PQ_STATES[r.state] || PQ_STATES.unmeasured;
         return `<tr><td>${name}</td><td><span class="badge ${cls}">${text}</span>`
-            + (r.group ? ` <code>${escapeHtml(r.group)}</code>` : '') + '</td></tr>';
+            + (r.group ? ` <code>${escapeHtml(r.group)}</code>` : '')
+            + (mail && PQ_REASONS[r.reason] ? `<br><span class="muted">${PQ_REASONS[r.reason]}</span>` : '')
+            + (r.code ? ` <span class="muted" translate="no">(SMTP ${escapeHtml(r.code)})</span>` : '') + '</td></tr>';
     };
     const mail = data.mail || [];
     let html = '<p class="ct-desc">Whether the connection stays secret when somebody records it now and has a quantum computer later. '
         + 'A "No" does not lower the rating.</p><table class="data-table pq-table"><tbody>'
         + line('Website', data.web)
-        + mail.map(m => line(`<span class="cell-host" translate="no">${escapeHtml(m.host)}</span>`, m)).join('')
+        + mail.map(m => line(`<span class="cell-host" translate="no">${escapeHtml(m.host)}</span>`, m, true)).join('')
         + '</tbody></table>';
     if (data.mail_known === false) html += '<p class="muted">The mail servers could not be looked up in DNS.</p>';
     else if (!mail.length) html += '<p class="muted">This domain has no mail servers.</p>';
-    if (mail.some(m => m.state === 'unmeasured')) {
-        html += '<p class="muted">Many networks block port 25, which a mail server is asked on. Then it is not measured.</p>';
+    if (mail.some(m => m.state === 'unmeasured' && (!m.reason || m.reason === 'no_connection'))) {
+        html += '<p class="muted">Many networks block port 25, which a mail server is asked on. Then it is not measured. '
+            + 'That says nothing about the mail server.</p>';
     }
     el.innerHTML = html;
 }

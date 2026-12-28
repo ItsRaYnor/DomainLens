@@ -42,7 +42,10 @@ def measure(host, port=443, starttls=False, timeout=8):
     if answer == ("none", tls_groups.NO_STARTTLS):
         return {"state": NO_STARTTLS, "group": None}
     if answer[0] == "none":
-        return {"state": UNMEASURED, "group": None}
+        reason, _, code = str(answer[1]).partition(" ")
+        if reason not in (tls_groups.NO_CONNECTION, tls_groups.NO_GREETING, tls_groups.SMTP_REFUSED):
+            reason, code = "no_answer", ""
+        return {"state": UNMEASURED, "group": None, "reason": reason, "code": code}
     if tls_groups.selected(ask(_CLASSICAL)) in _CLASSICAL:
         return {"state": NO, "group": None}
     kind, hello = ask(_CLASSICAL, tls13=False)

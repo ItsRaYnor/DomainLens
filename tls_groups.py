@@ -50,6 +50,11 @@ GROUPS = {
 }
 POST_QUANTUM = (0x11EC, 0x11EB, 0x11ED)
 NO_STARTTLS = "no STARTTLS"
+# Why nothing could be asked. A blocked port and a server that turns the scan
+# away call for different things from whoever reads it.
+NO_CONNECTION = "no_connection"     # nothing answered on the port
+NO_GREETING = "no_greeting"         # connected, and then silence
+SMTP_REFUSED = "smtp_refused"       # the mail server answered, and declined
 
 # handshake_failure and insufficient_security: "none of these".
 _REFUSED = (40, 71)
@@ -135,20 +140,29 @@ def _smtp_reply(sock):
     raise ConnectionError("endless reply")
 
 
+class _SmtpRefused(ConnectionError):
+    pass
+
+
 def _start_tls(sock):
     """Bring a mail connection to the point where TLS begins; False when the
     server does not offer that. No message is started."""
-    if _smtp_reply(sock)[0] != 220:
-        raise ConnectionError("not ready")
+    try:
+        code = _smtp_reply(sock)[0]
+    except OSError as exc:
+        raise TimeoutError(NO_GREETING) from exc
+    if code != 220:
+        raise _SmtpRefused(code)
     sock.sendall(b"EHLO [127.0.0.1]\r\n")
     code, text = _smtp_reply(sock)
     if code != 250:
-        raise ConnectionError("EHLO refused")
+        raise _SmtpRefused(code)
     if b"STARTTLS" not in text:
         return False
     sock.sendall(b"STARTTLS\r\n")
-    if _smtp_reply(sock)[0] != 220:
-        raise ConnectionError("STARTTLS refused")
+    code = _smtp_reply(sock)[0]
+    if code != 220:
+        raise _SmtpRefused(code)
     return True
 
 
@@ -156,10 +170,17 @@ def ask(domain, port, groups, tls13=True, timeout=6, starttls=False):
     """The first thing the server says: ("hello", {...}), ("alert", number), or
     ("none", reason) when it said nothing that can be read."""
     try:
-        with socket.create_connection((domain, port), timeout=timeout) as sock:
+        connection = socket.create_connection((domain, port), timeout=timeout)
+    except (OSError, UnicodeError):
+        return "none", NO_CONNECTION
+    try:
+        with connection as sock:
+            if starttls:
+                # Mail servers may let a stranger wait before they greet.
+                sock.settimeout(max(timeout, 20))
+                if not _start_tls(sock):
+                    return "none", NO_STARTTLS
             sock.settimeout(timeout)
-            if starttls and not _start_tls(sock):
-                return "none", NO_STARTTLS
             sock.sendall(client_hello(domain, groups, tls13))
             message = b""
             for _ in range(8):
@@ -177,7 +198,11 @@ def ask(domain, port, groups, tls13=True, timeout=6, starttls=False):
                         return "none", "unexpected message"
                     return "hello", _parse_server_hello(message[4:4 + int.from_bytes(message[1:4], "big")])
             return "none", "no ServerHello"
+    except _SmtpRefused as exc:
+        return "none", f"{SMTP_REFUSED} {exc}"
     except (OSError, IndexError, UnicodeError) as exc:
+        if str(exc) == NO_GREETING:
+            return "none", NO_GREETING
         return "none", type(exc).__name__
 
 

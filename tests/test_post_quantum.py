@@ -90,6 +90,45 @@ class MeasureTests(unittest.TestCase):
         """Its TLS 1.2 answer carries the mark of a server that knows 1.3."""
         self.assertEqual("unmeasured", self._state(_tls12(True))["state"])
 
+    def test_the_reason_nothing_was_measured_is_kept(self):
+        """Three mail servers "not measured", and no way to tell a port the
+        network blocks from a server that turned the scan away."""
+        def reason(handle):
+            listener = socket.create_server(("127.0.0.1", 0))
+
+            def serve():
+                with contextlib.suppress(OSError):
+                    conn, _ = listener.accept()
+                    with conn:
+                        handle(conn)
+            threading.Thread(target=serve, daemon=True).start()
+            with contextlib.closing(listener):
+                result = post_quantum.measure("localhost", listener.getsockname()[1], starttls=True, timeout=2)
+            self.assertEqual("unmeasured", result["state"])
+            return result["reason"], result["code"]
+
+        def no_ehlo(conn):
+            conn.sendall(b"220 ready\r\n")
+            conn.recv(200)
+            conn.sendall(b"550 not you\r\n")
+
+        def no_tls(conn):
+            conn.sendall(b"220 ready\r\n")
+            conn.recv(200)
+            conn.sendall(b"250 STARTTLS\r\n")
+            conn.recv(200)
+            conn.sendall(b"220 go\r\n")
+            conn.recv(4096)
+
+        self.assertEqual(("smtp_refused", "554"), reason(lambda conn: conn.sendall(b"554 go away\r\n")))
+        self.assertEqual(("smtp_refused", "550"), reason(no_ehlo))
+        self.assertEqual(("no_greeting", ""), reason(lambda conn: None))
+        self.assertEqual(("no_answer", ""), reason(no_tls))
+        with socket.create_server(("127.0.0.1", 0)) as free:
+            port = free.getsockname()[1]
+        closed = post_quantum.measure("localhost", port, starttls=True, timeout=2)
+        self.assertEqual("no_connection", closed["reason"])
+
     def test_nobody_there(self):
         with socket.create_server(("127.0.0.1", 0)) as free:
             port = free.getsockname()[1]
