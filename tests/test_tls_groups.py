@@ -10,6 +10,8 @@ one for groups the OpenSSL of the test machine may not know.
 import contextlib
 import datetime
 import os
+import pathlib
+import re
 import shutil
 import socket
 import ssl
@@ -157,6 +159,72 @@ class RealServerTests(unittest.TestCase):
         self.assertIsNone(result["post_quantum"])
 
 
+class Tls12SettingsTests(unittest.TestCase):
+    """The extensions a server confirms, and the curve it really uses."""
+
+    def _measure(self, reply):
+        def hello(record):
+            offered = {}
+            at = 5 + 4 + 2 + 32
+            at += 1 + record[at]
+            size = int.from_bytes(record[at:at + 2], "big")
+            suites = {int.from_bytes(record[i:i + 2], "big") for i in range(at + 2, at + 2 + size, 2)}
+            at += 2 + size
+            at += 1 + record[at] + 2
+            while at < len(record):
+                size = int.from_bytes(record[at + 2:at + 4], "big")
+                offered[int.from_bytes(record[at:at + 2], "big")] = record[at + 4:at + 4 + size]
+                at += 4 + size
+            return reply(suites, offered)
+        with mock.patch(f"{__name__}._offered", side_effect=lambda record: record), _scripted(hello) as port:
+            return tls_groups.check("localhost", port, tls13=False, tls12=True, timeout=2)
+
+    @staticmethod
+    def _key(curve):
+        body = b"\x03" + curve.to_bytes(2, "big") + b"\x01\x04"
+        message = b"\x0c" + len(body).to_bytes(3, "big") + body
+        return b"\x16\x03\x03" + len(message).to_bytes(2, "big") + message
+
+    def test_an_old_server_that_does_everything_wrong(self):
+        def reply(suites, offered):
+            ext = [(k, b"\x01" if k == 0x000F else b"") for k in (0x000F, 0x0004) if k in offered]
+            return _hello(b"\x07" * 32, ext) + self._key(0x0015)
+        result = self._measure(reply)
+        self.assertEqual((True, True, False, True, True, False), tuple(result[k] for k in (
+            "heartbeat", "cbc", "encrypt_then_mac", "truncated_hmac", "other_curve", "extended_master_secret")))
+
+    def test_a_server_that_knows_only_an_unlisted_curve_is_still_measured(self):
+        """It refuses the ordinary question, and that ended the measurement:
+        the worst server got no finding at all."""
+        def reply(suites, offered):
+            return (_hello(b"\x07" * 32, []) + self._key(0x0015)
+                    if offered[0x000A][2:4] == b"\x00\x15" else _alert(40))
+        self.assertIs(True, self._measure(reply)["other_curve"])
+
+    def test_without_cbc_the_two_extensions_do_not_apply(self):
+        def reply(suites, offered):
+            return _hello(b"\x07" * 32, [(0x0017, b"")]) + self._key(0x0017) if 0xC02F in suites else _alert(40)
+        result = self._measure(reply)
+        self.assertIs(False, result["cbc"])
+        self.assertIsNone(result["encrypt_then_mac"])
+        self.assertIsNone(result["truncated_hmac"])
+        # It used secp256r1 without being offered it: that is no bad curve.
+        self.assertIs(False, result["other_curve"])
+
+    def test_no_answer_is_not_a_no(self):
+        result = self._measure(lambda suites, offered: b"")
+        for key in ("heartbeat", "cbc", "encrypt_then_mac", "truncated_hmac", "other_curve"):
+            self.assertIsNone(result[key], key)
+
+    def test_a_real_server_has_encrypt_then_mac(self):
+        with _real(ssl.TLSVersion.TLSv1_2, ssl.TLSVersion.TLSv1_2) as port:
+            result = tls_groups.check("localhost", port, tls13=False, tls12=True)
+        self.assertIs(False, result["heartbeat"])
+        self.assertIsNot(True, result["truncated_hmac"])
+        if result["cbc"]:
+            self.assertIs(True, result["encrypt_then_mac"])
+
+
 @unittest.skipUnless(shutil.which("openssl"), "openssl is not installed")
 class EarlyDataTests(unittest.TestCase):
     def _measure(self, *options):
@@ -277,6 +345,44 @@ class AssessmentTests(unittest.TestCase):
         found = self._found(_deep(early_data=True, extended_master_secret=False, secure_renegotiation=False))
         self.assertEqual({"tls13-early-data", "tls12-extended-master-secret", "tls12-renegotiation"}, set(found))
 
+    def test_only_tls12_is_to_be_phased_out(self):
+        """Sufficient in 2025-05. A server without TLS 1.3 kept that level
+        after the guidelines of 2026-12 had lowered it."""
+        deep = _deep()
+        deep["ciphers"] = [{"name": "ECDHE-ECDSA-AES256-GCM-SHA384", "protocol": "TLSv1.2", "bits": 256}]
+        both = ncsc_tls.assess(deep)
+        self.assertEqual("sufficient", both["overall_level"])
+        for state, level in ((False, "phased_out"), (None, "sufficient")):
+            deep["protocols"][0]["supported"] = state
+            report = ncsc_tls.assess(deep)
+            self.assertEqual(level, report["overall_level"], state)
+            self.assertEqual(level, report["protocols"][1]["level"], state)
+
+    def test_the_settings_2026_12_calls_insufficient_lower_the_level(self):
+        for key, value, fid in (("extended_master_secret", False, "tls12-extended-master-secret"),
+                                ("encrypt_then_mac", False, "tls12-encrypt-then-mac"),
+                                ("truncated_hmac", True, "tls12-truncated-hmac"),
+                                ("heartbeat", True, "tls12-heartbeat"),
+                                ("other_curve", True, "tls12-other-curve")):
+            with self.subTest(key):
+                report = ncsc_tls.assess(_deep(**{key: value}))
+                self.assertEqual([fid], [f["id"] for f in report["findings"]])
+                self.assertEqual("insufficient", report["overall_level"])
+                self.assertEqual([], ncsc_tls.assess(_deep(**{key: not value}))["findings"])
+                self.assertEqual([], ncsc_tls.assess(_deep(**{key: None}))["findings"])
+
+    def test_one_version_of_the_guidelines_is_named_everywhere(self):
+        """The levels were of 2025-05 while 2026-12 was out, and the name stood
+        in a dozen places. Old versions may stay in the release notes and in
+        the translations of old scans."""
+        root = pathlib.Path(__file__).resolve().parent.parent
+        files = [*root.glob("*.py"), *root.glob("static/js/*.js"), *root.glob("templates/**/*.html"),
+                 *root.glob("docs/*.md"), root / "README.md"]
+        named = {(p.name, v) for p in files
+                 for v in re.findall(r"(?:NCSC|guidelines)[^\n]{0,40}?\b(20\d\d-\d\d)\b(?!-)", p.read_text(encoding="utf-8"))}
+        self.assertTrue(named)
+        self.assertEqual({ncsc_tls.GUIDELINE_VERSION}, {v for _name, v in named}, named)
+
     def test_the_findings_reach_the_advice(self):
         deep = _deep(post_quantum=False)
         titles = [r["title"] for r in recommendations.generate(
@@ -288,7 +394,7 @@ class AssessmentTests(unittest.TestCase):
         self.assertEqual("sufficient", level(key_type="ED25519", key_bits=256))
         self.assertEqual("sufficient", level(key_type="EC", key_bits=384, key_curve="secp384r1"))
         self.assertEqual("insufficient", level(key_type="EC", key_bits=256, key_curve="secp256k1"))
-        self.assertEqual("phased_out", level(key_type="EC", key_bits=224, key_curve="secp224r1"))
+        self.assertEqual("insufficient", level(key_type="EC", key_bits=224, key_curve="secp224r1"))
 
 
 if __name__ == "__main__":

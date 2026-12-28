@@ -1,4 +1,4 @@
-"""How a server agrees on keys: the part of the NCSC TLS guidelines 2025-05
+"""How a server agrees on keys: the part of the NCSC TLS guidelines 2026-12
 that the name of a cipher suite does not show.
 
 In TLS 1.3 the suite says nothing about key exchange, so a scan that reads
@@ -63,6 +63,14 @@ _RETRY_RANDOM = bytes.fromhex("cf21ad74e59a6111be1d8c021e65b891c2a211167abb8c5e0
 _DOWNGRADE = b"DOWNGRD\x01"
 _SIGNATURES = (0x0403, 0x0503, 0x0603, 0x0807, 0x0808, 0x0804, 0x0805, 0x0806,
                0x0809, 0x080A, 0x080B, 0x0401, 0x0501, 0x0601, 0x0203, 0x0201)
+# Suites with a separate MAC: encrypt_then_mac and truncated_hmac are only
+# answered when one of these is chosen.
+_SUITES_CBC = (0xC024, 0xC028, 0xC023, 0xC027, 0xC00A, 0xC014, 0xC009, 0xC013, 0x006B, 0x0067, 0x0039, 0x0033,
+               0x003D, 0x003C, 0x0035, 0x002F, 0x000A)
+_SUITES_ECDHE = (0xC02C, 0xC030, 0xC02B, 0xC02F, 0xCCA9, 0xCCA8, 0xC024, 0xC028, 0xC023, 0xC027,
+                 0xC00A, 0xC014, 0xC009, 0xC013)
+# Table 8, "other curves": secp224r1, secp256k1, secp192r1, secp224k1.
+_OTHER_CURVES = (0x0015, 0x0016, 0x0013, 0x0014)
 _SUITES_13 = (0x1302, 0x1303, 0x1301, 0x1304)
 _SUITES_12 = (0xC02C, 0xC030, 0xC02B, 0xC02F, 0xCCA9, 0xCCA8, 0xC0AD, 0xC0AC, 0x009F, 0x009E, 0xCCAA,
               0xC024, 0xC028, 0xC023, 0xC027, 0xC00A, 0xC014, 0xC009, 0xC013, 0x006B, 0x0067, 0x0039,
@@ -81,9 +89,9 @@ def _extension(kind, data):
     return _u16(kind) + _sized(data)
 
 
-def client_hello(domain, groups, tls13=True):
+def client_hello(domain, groups, tls13=True, suites12=_SUITES_12):
     """One ClientHello record that offers `groups` and a key for none of them."""
-    suites = _u16(*(_SUITES_13 if tls13 else _SUITES_12))
+    suites = _u16(*(_SUITES_13 if tls13 else suites12))
     ext = b""
     try:
         ipaddress.ip_address(domain)
@@ -100,6 +108,10 @@ def client_hello(domain, groups, tls13=True):
     else:
         ext += _extension(0x0017, b"")          # extended_master_secret
         ext += _extension(0xFF01, b"\x00")      # renegotiation_info
+        ext += _extension(0x000F, b"\x01")      # heartbeat
+        if suites12 is _SUITES_CBC:
+            ext += _extension(0x0016, b"")      # encrypt_then_mac
+            ext += _extension(0x0004, b"")      # truncated_hmac
     body = (_u16(0x0303) + os.urandom(32) + _sized(os.urandom(32), 1)
             + _sized(suites) + b"\x01\x00" + _sized(ext))
     return b"\x16" + _u16(0x0301) + _sized(b"\x01" + _sized(body, 3))
@@ -166,9 +178,10 @@ def _start_tls(sock):
     return True
 
 
-def ask(domain, port, groups, tls13=True, timeout=6, starttls=False):
+def ask(domain, port, groups, tls13=True, timeout=6, starttls=False, suites12=_SUITES_12, curve=False):
     """The first thing the server says: ("hello", {...}), ("alert", number), or
-    ("none", reason) when it said nothing that can be read."""
+    ("none", reason) when it said nothing that can be read. With `curve` it reads
+    on to the key the server sends in TLS 1.2: ("curve", number)."""
     try:
         connection = socket.create_connection((domain, port), timeout=timeout)
     except (OSError, UnicodeError):
@@ -181,9 +194,9 @@ def ask(domain, port, groups, tls13=True, timeout=6, starttls=False):
                 if not _start_tls(sock):
                     return "none", NO_STARTTLS
             sock.settimeout(timeout)
-            sock.sendall(client_hello(domain, groups, tls13))
+            sock.sendall(client_hello(domain, groups, tls13, suites12))
             message = b""
-            for _ in range(8):
+            for _ in range(24 if curve else 8):
                 head = _read(sock, 5)
                 payload = _read(sock, int.from_bytes(head[3:5], "big"))
                 if head[0] == 0x15 and len(payload) >= 2:
@@ -193,6 +206,15 @@ def ask(domain, port, groups, tls13=True, timeout=6, starttls=False):
                 if head[0] != 0x16:
                     return "none", "not a TLS answer"
                 message += payload
+                while curve and len(message) >= 4 and len(message) >= 4 + int.from_bytes(message[1:4], "big"):
+                    size = 4 + int.from_bytes(message[1:4], "big")
+                    if message[0] == 12:        # ServerKeyExchange: named_curve, number
+                        if message[4] != 3:
+                            return "none", "no named curve"
+                        return "curve", int.from_bytes(message[5:7], "big")
+                    message = message[size:]
+                if curve:
+                    continue
                 if len(message) >= 4 and len(message) >= 4 + int.from_bytes(message[1:4], "big"):
                     if message[0] != 2:
                         return "none", "unexpected message"
@@ -265,7 +287,8 @@ def check(domain, port=443, tls13=None, tls12=None, timeout=6):
     version the server does not have is "not applicable" and not "no"."""
     result = {"tls13": {"state": "not_applicable" if tls13 is False else "unmeasured", "groups": []},
               "post_quantum": None, "early_data": None,
-              "extended_master_secret": None, "secure_renegotiation": None}
+              "extended_master_secret": None, "secure_renegotiation": None, "heartbeat": None,
+              "encrypt_then_mac": None, "truncated_hmac": None, "cbc": None, "other_curve": None}
     if tls13:
         found, complete = accepted_groups(domain, port, timeout)
         pq = [g for g in found if g in POST_QUANTUM]
@@ -276,8 +299,25 @@ def check(domain, port=443, tls13=None, tls12=None, timeout=6):
         result["post_quantum"] = True if pq else False if complete else None
         result["early_data"] = early_data(domain, port)
     if tls12:
-        kind, hello = ask(domain, port, [g for g in GROUPS if g not in POST_QUANTUM], tls13=False, timeout=timeout)
+        listed = [g for g in GROUPS if g not in POST_QUANTUM]
+        kind, hello = ask(domain, port, listed, tls13=False, timeout=timeout)
         if kind == "hello":
             result["extended_master_secret"] = 0x0017 in hello["extensions"]
             result["secure_renegotiation"] = 0xFF01 in hello["extensions"]
+            result["heartbeat"] = 0x000F in hello["extensions"]
+        kind, hello = ask(domain, port, listed, tls13=False, timeout=timeout, suites12=_SUITES_CBC)
+        if kind == "hello":
+            result["cbc"] = True
+            result["encrypt_then_mac"] = 0x0016 in hello["extensions"]
+            result["truncated_hmac"] = 0x0004 in hello["extensions"]
+        elif kind == "alert" and hello in _REFUSED:
+            result["cbc"] = False           # neither extension has a use then
+        # The curve the server names itself: some servers do not read the
+        # list and use secp256r1 whatever was offered.
+        kind, number = ask(domain, port, _OTHER_CURVES, tls13=False, timeout=timeout,
+                           suites12=_SUITES_ECDHE, curve=True)
+        if kind == "curve":
+            result["other_curve"] = number in _OTHER_CURVES
+        elif kind == "alert" and number in _REFUSED:
+            result["other_curve"] = False
     return result

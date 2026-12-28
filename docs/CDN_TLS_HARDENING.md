@@ -1,8 +1,8 @@
 # CDN TLS hardening (BunnyCDN, Cloudflare, OVHcloud)
 
-Guidance for internet.nl / NCSC TLS 2025-05 findings when TLS terminates at a CDN edge.
+Guidance for internet.nl / NCSC TLS 2026-12 findings when TLS terminates at a CDN edge.
 
-## Signature hashes for key exchange (NCSC §3.3.5)
+## Signature hashes for key exchange (NCSC §3.6)
 
 internet.nl reports: *“Je webserver ondersteunt een of meer onvoldoende veilige hashfuncties voor sleuteluitwisseling”* with **SHA1** on IPv4 and IPv6.
 

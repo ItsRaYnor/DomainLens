@@ -2152,8 +2152,8 @@ def _calculate_tls_grade(protocols, ciphers, cert, has_ocsp, has_compression, ha
     return grade, warnings
 
 
-# NCSC §3.3.5 / internet.nl: TLS 1.2 signature hash for key-exchange (not cipher PRF).
-# OpenSSL -sigalgs probes; classification per RFC 9155 / NCSC 2025-05.
+# NCSC §3.6 / internet.nl: TLS 1.2 signature hash for key-exchange (not cipher PRF).
+# OpenSSL -sigalgs probes; classification per RFC 9155 / NCSC 2026-12.
 _SIG_HASH_PROBES = (
     ("SHA1", "ECDSA+SHA1:RSA+SHA1", ncsc_tls.LEVEL_INSUFFICIENT),
     ("SHA224", "ECDSA+SHA224:RSA+SHA224", ncsc_tls.LEVEL_PHASED_OUT),
@@ -2236,7 +2236,7 @@ def _openssl_peer_signing_digest(domain, port, connect_host, sigalgs, timeout=8)
 
 def check_tls_signature_hashes(domain, port=443, timeout=8, endpoints=None):
     """
-    internet.nl / NCSC §3.3.5: hash functions for TLS 1.2 key-exchange signatures.
+    internet.nl / NCSC §3.6: hash functions for TLS 1.2 key-exchange signatures.
 
     Distinct from cipher-suite names ending in -SHA / -SHA256 (PRF/MAC). Probes
     OpenSSL SignatureAlgorithms (-sigalgs) per A/AAAA address.
@@ -2330,7 +2330,7 @@ def check_tls_signature_hashes(domain, port=443, timeout=8, endpoints=None):
             f"Server accepts insufficient signature hash(es) for TLS 1.2 key exchange: "
             f"{', '.join(sorted(insufficient))}"
             + (f" on {', '.join(addrs)}" if addrs else "")
-            + ". NCSC §3.3.5 / RFC 9155 rate SHA-1 (and MD5) as Insufficient; "
+            + ". NCSC §3.6 / RFC 9155 rate SHA-1 (and MD5) as Insufficient; "
             "allow only SHA-256/384/512 (SignatureAlgorithms)."
         )
     elif phased_out:
@@ -3617,7 +3617,7 @@ def run_selected_checks(domain, checks, extra_dkim_selectors=None, progress_cb=N
 
 
 def _attach_ncsc_tls(results, domain=None):
-    """Derive NCSC TLS 2025-05 assessment from tls_deep results."""
+    """Derive the NCSC TLS assessment from tls_deep results."""
     deep = results.get("tls_deep")
     if not deep:
         results["ncsc_tls"] = {

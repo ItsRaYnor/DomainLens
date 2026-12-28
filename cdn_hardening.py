@@ -69,7 +69,7 @@ def advice_for_signature_hashes(*, cdn: dict | None = None) -> dict[str, str]:
     cdn = cdn or {}
     cid = cdn.get("id") or CDN_GENERIC
     common = (
-        "NCSC §3.3.5 / internet.nl / RFC 9155: only allow SHA-256/384/512 for the "
+        "NCSC §3.6 / internet.nl / RFC 9155: only allow SHA-256/384/512 for the "
         "TLS 1.2 signature algorithms used during key exchange (not the cipher-suite "
         "PRF name). This is configured separately from cipher suites "
         "(OpenSSL: `SignatureAlgorithms` / `SSLSignatureAlgorithms`)."

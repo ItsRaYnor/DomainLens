@@ -2,7 +2,7 @@
 
 Domain Intelligence Toolkit — a local web tool for fast domain analysis,
 similar to MX Toolbox and internet.nl. WHOIS, DNS, DNSSEC, SPF/DMARC/DKIM,
-MTA-STS/TLS-RPT, SSL/TLS certificate + NCSC TLS Guidelines 2025-05, HTTP
+MTA-STS/TLS-RPT, SSL/TLS certificate + NCSC TLS Guidelines 2026-12, HTTP
 security headers, blacklist and port checks, a passive security audit
 (subdomain takeover, exposed `.git`/`.env`, CORS, DNS/mail gaps), JS
 dependency & secrets scanning, DNS monitoring with scheduling, OSINT

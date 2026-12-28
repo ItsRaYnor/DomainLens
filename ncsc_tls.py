@@ -1,8 +1,8 @@
 """
-NCSC-NL TLS Security Guidelines 2025-05 compliance assessment.
+NCSC-NL TLS Security Guidelines 2026-12 compliance assessment.
 
 Assesses TLS configurations against the Netherlands NCSC publication
-"Security guidelines for Transport Layer Security" version 2025-05.
+"Security guidelines for Transport Layer Security" version 2026-12.
 
 Security levels (worst wins for a cipher suite):
   good → sufficient → phased_out → insufficient
@@ -16,12 +16,13 @@ from __future__ import annotations
 import re
 from typing import Optional
 
-GUIDELINE = "NCSC TLS Security Guidelines 2025-05"
+GUIDELINE_VERSION = "2026-12"
+GUIDELINE = f"NCSC TLS Security Guidelines {GUIDELINE_VERSION}"
 GUIDELINE_URL = (
     "https://www.ncsc.nl/en/transport-layer-security-tls/tls-security-guidelines"
 )
 GUIDELINE_PDF = (
-    "https://www.ncsc.nl/api/media/sites/default/files/TLS-Security%20guidelines-2025-05.pdf"
+    "https://www.ncsc.nl/api/media/sites/default/files/TLS%20guidelines%202026-12%20EN%20v1.0.pdf"
 )
 
 LEVEL_GOOD = "good"
@@ -214,7 +215,7 @@ def _classify_hash(tokens: str) -> tuple[str, str]:
 
 
 def classify_cipher_suite(name: str) -> dict:
-    """Classify one cipher suite name against NCSC 2025-05 tables."""
+    """Classify one cipher suite name against NCSC 2026-12 tables."""
     normalized = _normalize_cipher_name(name)
     kx_level, kx = _classify_key_exchange(normalized)
     auth_level, auth = _classify_auth(normalized)
@@ -251,9 +252,9 @@ def _finding(fid, severity, title, detail, level=None, fix=None, retest=None):
     return item
 
 
-# Table 3, under the names OpenSSL prints.
+# Table 3, under the names OpenSSL prints. secp224r1 left it in 2026-12.
 _LISTED_CURVES = frozenset((
-    "prime256v1", "secp256r1", "secp384r1", "secp521r1", "secp224r1",
+    "prime256v1", "secp256r1", "secp384r1", "secp521r1",
     "brainpoolP256r1", "brainpoolP384r1", "brainpoolP512r1",
 ))
 
@@ -265,8 +266,28 @@ GROUPS_FIX = (
 )
 
 
+# (key in the measurement, the answer that is Insufficient, id, title, problem, fix)
+_TLS12_SETTINGS = (
+    ("encrypt_then_mac", False, "tls12-encrypt-then-mac", "CBC cipher suites without Encrypt-then-MAC",
+     "The server accepts CBC cipher suites in TLS 1.2 and does not support encrypt_then_mac (RFC 7366), which "
+     "takes away the known attacks on them. NCSC 2026-12 (Table 11) rates this Insufficient.",
+     "Remove the CBC cipher suites: without them this setting does not matter."),
+    ("truncated_hmac", True, "tls12-truncated-hmac", "Truncated HMAC is on",
+     "In TLS 1.2 the server accepts a shortened integrity check (truncated_hmac). NCSC 2026-12 (Table 12) rates "
+     "this Insufficient.",
+     "Switch truncated_hmac off, or remove the CBC cipher suites it is used with."),
+    ("heartbeat", True, "tls12-heartbeat", "Heartbeat is on",
+     "In TLS 1.2 the server offers the heartbeat extension. Errors in it caused serious leaks such as Heartbleed. "
+     "NCSC 2026-12 (Table 19) rates this Insufficient. Whether this server is vulnerable was not tested.",
+     "Update the TLS library, or build it without heartbeat."),
+    ("other_curve", True, "tls12-other-curve", "Elliptic curve outside the guidelines accepted",
+     "In TLS 1.2 the server exchanges keys over a curve that is not listed, such as secp224r1. NCSC 2026-12 "
+     "(Table 8) rates this Insufficient.", GROUPS_FIX),
+)
+
+
 def _assess_key_exchange(kx: dict) -> tuple[list, list]:
-    """(findings, levels) for how keys are agreed: Tables 6, 7, 11 and 13."""
+    """(findings, levels) for how keys are agreed: Tables 6 to 9, 11, 12, 14 and 17 to 19."""
     findings, levels = [], []
     groups = (kx.get("tls13") or {}).get("groups") or []
 
@@ -284,7 +305,7 @@ def _assess_key_exchange(kx: dict) -> tuple[list, list]:
             findings.append(_finding(
                 fid, "low",
                 f"Key exchange group rated {word}",
-                f"In TLS 1.3 the server accepts {', '.join(names)}. NCSC 2025-05 (Table 7) rates this {word}. "
+                f"In TLS 1.3 the server accepts {', '.join(names)}. NCSC 2026-12 (Table 9) rates this {word}. "
                 "Many servers offer it because their TLS library does so by default.",
                 level, GROUPS_FIX,
                 retest="Re-run DomainLens SSL/TLS and confirm that only X25519, secp and MLKEM groups are listed.",
@@ -295,7 +316,7 @@ def _assess_key_exchange(kx: dict) -> tuple[list, list]:
             "kx-no-post-quantum", "info",
             "No post-quantum key exchange",
             "Traffic recorded today can be decrypted later, once a quantum computer can break the current key "
-            "exchange. NCSC 2025-05 rates only the hybrid groups with ML-KEM as Good. This matters most for "
+            "exchange. NCSC 2026-12 rates only the hybrid groups with ML-KEM as Good. This matters most for "
             "data that has to stay secret for years.",
             LEVEL_SUFFICIENT, GROUPS_FIX,
             retest="Re-run DomainLens SSL/TLS and confirm that a group with MLKEM is listed.",
@@ -305,7 +326,7 @@ def _assess_key_exchange(kx: dict) -> tuple[list, list]:
             "tls13-early-data", "low",
             "0-RTT is on",
             "The server accepts data in the first message of a resumed TLS 1.3 connection. An attacker can send "
-            "that message again. NCSC 2025-05 (Table 13) rates this Insufficient unless the application is "
+            "that message again. NCSC 2026-12 (Table 14) rates this Insufficient unless the application is "
             "built for it, which cannot be seen from outside.",
             LEVEL_INSUFFICIENT,
             "Switch it off unless the application refuses repeated requests (RFC 8470). Nginx: "
@@ -316,20 +337,27 @@ def _assess_key_exchange(kx: dict) -> tuple[list, list]:
             "tls12-renegotiation", "low",
             "Secure renegotiation not confirmed by the server",
             "In TLS 1.2 the server does not confirm the renegotiation_info extension (RFC 5746). Without it, "
-            "renegotiation is Insufficient in NCSC 2025-05 (Table 11). Whether the server allows "
+            "renegotiation is Insufficient in NCSC 2026-12 (Table 17). Whether the server allows "
             "renegotiation at all was not tested.",
             LEVEL_INSUFFICIENT,
             "Update the TLS library, or switch renegotiation off.",
         ))
+    # Insufficient since 2026-12, and they count: each of them was measured.
+    # Low, because an attack needs a place between client and server as well.
     if kx.get("extended_master_secret") is False:
+        levels.append(LEVEL_INSUFFICIENT)
         findings.append(_finding(
             "tls12-extended-master-secret", "low",
             "Extended master secret not supported",
             "In TLS 1.2 the server does not support extended_master_secret (RFC 7627), which ties the keys to "
-            "the connection they were made for. NCSC 2025-05 (section 4.1) asks for it.",
-            LEVEL_SUFFICIENT,
+            "the connection they were made for. NCSC 2026-12 (Table 18) rates this Insufficient.",
+            LEVEL_INSUFFICIENT,
             "Update the TLS library, or offer TLS 1.3 only: there it is built in.",
         ))
+    for key, bad, fid, title, problem, fix in _TLS12_SETTINGS:
+        if kx.get(key) is bad:
+            levels.append(LEVEL_INSUFFICIENT)
+            findings.append(_finding(fid, "low", title, problem, LEVEL_INSUFFICIENT, fix))
     return findings, levels
 
 
@@ -366,8 +394,6 @@ def assess_certificate_key(cert: Optional[dict], bits: Optional[int] = None) -> 
             level = LEVEL_INSUFFICIENT
         elif bits >= 256:
             level = LEVEL_SUFFICIENT
-        elif bits >= 224:
-            level = LEVEL_PHASED_OUT
         else:
             level = LEVEL_INSUFFICIENT
         result["level"] = level
@@ -390,7 +416,7 @@ def assess_certificate_key(cert: Optional[dict], bits: Optional[int] = None) -> 
 
 def assess(tls_deep: Optional[dict] = None, *, cert_key_bits: Optional[int] = None) -> dict:
     """
-    Build an NCSC 2025-05 assessment from a tls_deep scan result.
+    Build an NCSC 2026-12 assessment from a tls_deep scan result.
 
     Returns a structured report with overall level, per-protocol / per-cipher
     ratings, and actionable findings.
@@ -416,7 +442,7 @@ def assess(tls_deep: Optional[dict] = None, *, cert_key_bits: Optional[int] = No
                 findings.append(_finding(
                     f"proto-{row['name'].lower().replace(' ', '-')}",
                     "high",
-                    f"{row['name']} is insufficient (NCSC 2025-05)",
+                    f"{row['name']} is insufficient (NCSC 2026-12)",
                     f"{row['name']} is classified as Insufficient. Disable it and require TLS 1.2 minimum, preferably TLS 1.3.",
                     LEVEL_INSUFFICIENT,
                     "Nginx: `ssl_protocols TLSv1.2 TLSv1.3;`. Apache: `SSLProtocol -all +TLSv1.2 +TLSv1.3`.",
@@ -424,15 +450,19 @@ def assess(tls_deep: Optional[dict] = None, *, cert_key_bits: Optional[int] = No
 
     proto_map = {p["name"]: p.get("supported") for p in protocol_rows}
     if proto_map.get("TLS 1.3", False) is False:
+        for row in protocol_rows:
+            if row["name"] == "TLS 1.2" and row["supported"]:
+                row["level"], row["label"] = LEVEL_PHASED_OUT, _LEVEL_LABEL[LEVEL_PHASED_OUT]
         findings.append(_finding(
             "proto-missing-tls13",
-            "low",
-            "TLS 1.3 not offered (NCSC prefers Good)",
-            "NCSC rates TLS 1.3 as Good and recommends preferring it for future quantum-safe migration.",
-            LEVEL_SUFFICIENT,
+            "medium",
+            "TLS 1.3 not offered",
+            "NCSC 2026-12 (Table 1) rates a server that offers TLS 1.2 without TLS 1.3 as To be phased out. "
+            "Post-quantum key exchange exists only in TLS 1.3.",
+            LEVEL_PHASED_OUT,
             "Enable TLS 1.3 alongside TLS 1.2 in the server TLS stack.",
         ))
-        overall_parts.append(LEVEL_SUFFICIENT)
+        overall_parts.append(LEVEL_PHASED_OUT)
     elif proto_map.get("TLS 1.3"):
         overall_parts.append(LEVEL_GOOD)
 
@@ -484,10 +514,11 @@ def assess(tls_deep: Optional[dict] = None, *, cert_key_bits: Optional[int] = No
             "medium",
             f"{level_counts[LEVEL_PHASED_OUT]} cipher suite(s) to be phased out",
             "CBC-mode AES/CAMELLIA/ARIA and/or DHE suites are still accepted. "
-            "NCSC 2025-05 marks these as To be phased out.",
+            "NCSC 2026-12 marks these as To be phased out.",
             LEVEL_PHASED_OUT,
             "Prefer AES-GCM / ChaCha20-Poly1305 and ECDHE. Remove or schedule removal of "
-            "CBC-SHA256/SHA384 suites. Keep `ssl_prefer_server_ciphers on` with AEAD first.",
+            "CBC-SHA256/SHA384 suites. Until then keep `ssl_prefer_server_ciphers on` with AEAD first; with only AEAD suites left, "
+            "NCSC 2026-12 (section 3.7.1) advises to let the client choose.",
             retest=(
                 "Re-run DomainLens NCSC TLS and confirm phased-out cipher count is 0 (or accepted "
                 "as an explicit temporary exception). Cross-check internet.nl HTTPS results."
@@ -501,7 +532,7 @@ def assess(tls_deep: Optional[dict] = None, *, cert_key_bits: Optional[int] = No
             "tls-compression",
             "high",
             "TLS compression enabled (Insufficient)",
-            "TLS compression is Insufficient per NCSC Table 10 and enables CRIME-class attacks.",
+            "TLS compression is Insufficient per NCSC Table 16 and enables CRIME-class attacks.",
             LEVEL_INSUFFICIENT,
             "Disable TLS compression. TLS 1.3 does not support compression.",
         ))
@@ -608,7 +639,7 @@ def assess(tls_deep: Optional[dict] = None, *, cert_key_bits: Optional[int] = No
             ),
         ))
 
-    # NCSC §3.3.5 / internet.nl: hash functions for TLS 1.2 key-exchange signatures
+    # NCSC §3.6 / internet.nl: hash functions for TLS 1.2 key-exchange signatures
     # (SignatureAlgorithms — not the cipher-suite PRF suffix).
     sig_hashes = tls_deep.get("signature_hashes") or {}
     if sig_hashes.get("applicable") is not False and sig_hashes.get("evaluated"):
@@ -630,7 +661,7 @@ def assess(tls_deep: Optional[dict] = None, *, cert_key_bits: Optional[int] = No
                     sig_hashes.get("detail")
                     or (
                         "The server accepts SHA-1 (or MD5) as a signature hash during "
-                        "TLS 1.2 key exchange. NCSC §3.3.5 / RFC 9155 rate this Insufficient."
+                        "TLS 1.2 key exchange. NCSC §3.6 / RFC 9155 rate this Insufficient."
                     )
                 )
                 + (f" Addresses: {'; '.join(addr_bits)}." if addr_bits else ""),
@@ -729,7 +760,7 @@ def assess(tls_deep: Optional[dict] = None, *, cert_key_bits: Optional[int] = No
 
 
 def scan(domain: str, port: int = 443, tls_deep=None, tls_deep_fn=None) -> dict:
-    """Run or reuse a TLS deep scan, then assess against NCSC 2025-05."""
+    """Run or reuse a TLS deep scan, then assess against NCSC 2026-12."""
     deep = tls_deep
     if deep is None and callable(tls_deep_fn):
         deep = tls_deep_fn(domain, port)

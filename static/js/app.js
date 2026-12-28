@@ -1272,7 +1272,8 @@ function renderCipherSuites(tls, ncsc) {
         </div>`;
     }
     if (tlsOk && ncscOk) {
-        sum += '<p class="login-hint cipher-legend">Strength is DomainLens\'s own rating. NCSC level follows the NCSC TLS guidelines 2025-05, '
+        sum += '<p class="login-hint cipher-legend">Strength is DomainLens\'s own rating. NCSC level follows the '
+            + escapeHtml(ncsc.guideline || 'NCSC TLS Security Guidelines 2026-12') + ', '
             + 'which are stricter: they also rate static RSA key exchange and SHA-1 as insufficient. The advice follows the NCSC level.</p>';
     }
     sum += cipherOrderHtml((ncscOk && ncsc.cipher_order) || (tlsOk && tls.cipher_order) || {});
@@ -1650,7 +1651,7 @@ function knownVulnerabilitiesHtml(info) {
         + (cves.length ? '<p class="ct-desc">This product uses data from the NVD API but is not endorsed or certified by the NVD.</p>' : '');
 }
 
-// ===== NCSC TLS Guidelines 2025-05 =====
+// ===== NCSC TLS Guidelines =====
 function ncscLevelBadge(level) {
     const map = {
         good: 'badge-pass',
@@ -1687,6 +1688,14 @@ function renderKeyExchange(kx) {
         const yes = v => (v ? badge('badge-pass', 'Yes') : badge('badge-warn', 'No'));
         html += row('Extended master secret (TLS 1.2):', yes(kx.extended_master_secret));
         html += row('Secure renegotiation (TLS 1.2):', yes(kx.secure_renegotiation));
+        // Added with the guidelines of 2026-12; an older scan does not have them.
+        if (kx.heartbeat !== undefined) {
+            const off = v => (v === true ? badge('badge-warn', 'On') : v === false ? badge('badge-pass', 'Off') : none);
+            const unused = badge('badge-pass', 'Not needed') + ' <span>No CBC cipher suites.</span>';
+            html += row('Encrypt-then-MAC (TLS 1.2):', kx.cbc === false ? unused : kx.cbc ? yes(kx.encrypt_then_mac) : none);
+            html += row('Truncated HMAC (TLS 1.2):', kx.cbc === false ? badge('badge-pass', 'Off') : off(kx.truncated_hmac));
+            html += row('Heartbeat (TLS 1.2):', off(kx.heartbeat));
+        }
     }
     return html;
 }
@@ -1754,7 +1763,7 @@ function renderNcscTls(data) {
             </div>
             <p class="ncsc-guideline">
                 <a href="${escapeHtml(data.guideline_url || '#')}" target="_blank" rel="noopener">
-                    ${escapeHtml(data.guideline || 'NCSC TLS Security Guidelines 2025-05')}
+                    ${escapeHtml(data.guideline || 'NCSC TLS Security Guidelines 2026-12')}
                 </a>
             </p>
             <div class="cipher-summary">

@@ -13,7 +13,7 @@ Domain Intelligence Toolkit — a local web tool for fast domain analysis, simil
 - **MTA-STS** — Mail Transfer Agent Strict Transport Security detection
 - **TLS-RPT** — TLS Reporting configuration check
 - **SSL/TLS Certificate** — Certificate details, expiry date, cipher, SAN
-- **NCSC TLS Guidelines 2025-05** — Assess protocols, cipher suites, compression, and cert key sizes against the latest Dutch NCSC TLS guideline
+- **NCSC TLS Guidelines 2026-12** — Assess protocols, cipher suites, compression, and cert key sizes against the latest Dutch NCSC TLS guideline
 - **HTTP Security Headers** — Checks HSTS, CSP, X-Frame-Options, Referrer-Policy, etc.
 - **HTTPS Redirect** — Checks whether HTTP correctly redirects to HTTPS
 - **IPv6 Support** — AAAA records for web, mail, and nameservers
@@ -337,7 +337,7 @@ DomainLens/
 ├── credentials_env.py           # Reads a credential: environment first, then the encrypted store
 ├── tls_groups.py                # Key exchange groups, post-quantum, 0-RTT (asked in the TLS protocol)
 ├── post_quantum.py              # Post-quantum check: the site and its mail servers
-├── ncsc_tls.py                  # NCSC-NL TLS Guidelines 2025-05 assessment
+├── ncsc_tls.py                  # NCSC-NL TLS Guidelines 2026-12 assessment
 ├── auth.py                      # OAuth2 / OIDC / local users / MFA
 ├── saml_sp.py                   # SAML 2.0 SP (signature-validated)
 ├── scim.py / scim_oauth.py      # SCIM 2.0 provisioning + OAuth token issuer
@@ -391,14 +391,14 @@ Available checks: `whois`, `dns`, `dnssec`, `spf`, `dmarc`, `dkim`, `mta_sts`, `
 
 See [docs/USAGE.md](docs/USAGE.md) and [docs/CONFIGURATION.md](docs/CONFIGURATION.md) for scheduling, reporting, and weak-auth configuration.
 
-### NCSC TLS Guidelines 2025-05
+### NCSC TLS Guidelines 2026-12
 
 Full scans (and any scan that includes `tls_deep` / `ncsc_tls`) produce an `ncsc_tls` assessment against the latest Dutch NCSC TLS guideline:
 
-- Protocol levels: TLS 1.3 = Good, TLS 1.2 = Sufficient, TLS 1.0/1.1/SSL = Insufficient
+- Protocol levels: only TLS 1.3 = Good, TLS 1.3 with 1.2 = Sufficient, only TLS 1.2 = To be phased out, TLS 1.0/1.1/SSL = Insufficient
 - Cipher suite components (key exchange, auth, bulk encryption, hash) rated Good / Sufficient / To be phased out / Insufficient
 - Cipher suite **order** (internet.nl "Volgorde van cipher suites"): pairwise TLS 1.2 probes verify the server ranks Good/Sufficient AEAD suites above phase-out/insufficient ones (N/A when only Good/Sufficient are offered)
-- Key exchange groups in TLS 1.3, including post-quantum hybrids (X25519MLKEM768 and others), 0-RTT, and extended master secret and secure renegotiation in TLS 1.2
+- Key exchange groups in TLS 1.3, including post-quantum hybrids (X25519MLKEM768 and others), 0-RTT, and in TLS 1.2 extended master secret, secure renegotiation, encrypt-then-MAC, truncated HMAC, heartbeat and unlisted curves
 - TLS compression, certificate key size (RSA/ECDSA), and actionable findings with remediation
 - Results appear in the SSL/TLS tab, score overview, recommendations, and printable report
 

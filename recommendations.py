@@ -462,7 +462,7 @@ def _tls(results):
     if protocols.get("TLS 1.3", False) is False:
         out.append(_r(
             SEVERITY_LOW, "TLS", "TLS 1.3 not available",
-            "TLS 1.3 is not offered. You miss performance and security improvements (0-RTT, cleaner handshake).",
+            "TLS 1.3 is not offered. Post-quantum key exchange exists only in TLS 1.3.",
             "Upgrade OpenSSL (>=1.1.1) and enable TLS 1.3 alongside TLS 1.2 in the server configuration.",
         ))
 
@@ -1445,7 +1445,7 @@ def _ncsc_tls(results):
             item.get("title") or "NCSC TLS finding",
             item.get("problem") or "",
             item.get("fix") or (
-                "Align the TLS configuration with NCSC TLS Security Guidelines 2025-05 "
+                "Align the TLS configuration with NCSC TLS Security Guidelines 2026-12 "
                 "(prefer TLS 1.3 + AEAD/ECDHE cipher suites)."
             ),
             item.get("reference") or "https://www.ncsc.nl/en/transport-layer-security-tls/tls-security-guidelines",
@@ -1470,7 +1470,7 @@ def _post_quantum(results):
         out.append(_r(
             SEVERITY_INFO, "Post-quantum", "No post-quantum key exchange",
             "Traffic recorded today can be decrypted later, once a quantum computer can break the current key "
-            "exchange. NCSC 2025-05 rates only the hybrid groups with ML-KEM as Good. This matters most for "
+            "exchange. NCSC 2026-12 rates only the hybrid groups with ML-KEM as Good. This matters most for "
             "data that has to stay secret for years.",
             ncsc_tls.GROUPS_FIX, reference,
             retest="Re-run DomainLens SSL/TLS and confirm that a group with MLKEM is listed."))

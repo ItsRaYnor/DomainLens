@@ -1,0 +1,60 @@
+{
+ "text": {
+  "Align the TLS configuration with NCSC TLS Security Guidelines 2026-12 (prefer TLS 1.3 + AEAD/ECDHE cipher suites).": "Breng de TLS-configuratie in lijn met de NCSC ICT-beveiligingsrichtlijnen voor TLS 2026-12 (bij voorkeur TLS 1.3 + AEAD/ECDHE-cipher suites).",
+  "CBC-mode AES/CAMELLIA/ARIA and/or DHE suites are still accepted. NCSC 2026-12 marks these as To be phased out.": "AES/CAMELLIA/ARIA in CBC-modus en/of DHE-suites worden nog geaccepteerd. NCSC 2026-12 merkt deze aan als Uit te faseren.",
+  "TLS compression is Insufficient per NCSC Table 16 and enables CRIME-class attacks.": "TLS-compressie is Onvoldoende volgens NCSC tabel 16 en maakt aanvallen van het type CRIME mogelijk.",
+  "NCSC TLS Security Guidelines 2026-12": "NCSC ICT-beveiligingsrichtlijnen voor TLS 2026-12",
+  "NCSC §3.6 / internet.nl / RFC 9155: only allow SHA-256/384/512 for the TLS 1.2 signature algorithms used during key exchange (not the cipher-suite PRF name). This is configured separately from cipher suites (OpenSSL: `SignatureAlgorithms` / `SSLSignatureAlgorithms`).": "NCSC §3.6 / internet.nl / RFC 9155: sta alleen SHA-256/384/512 toe voor de handtekeningalgoritmes van TLS 1.2 bij de sleuteluitwisseling (niet de PRF-naam van de cipher suite). Dit stel je apart van de cipher suites in (OpenSSL: `SignatureAlgorithms` / `SSLSignatureAlgorithms`).",
+  "Traffic recorded today can be decrypted later, once a quantum computer can break the current key exchange. NCSC 2026-12 rates only the hybrid groups with ML-KEM as Good. This matters most for data that has to stay secret for years.": "Verkeer dat vandaag wordt opgenomen, kan later worden ontsleuteld zodra een quantumcomputer de huidige sleuteluitwisseling kan breken. NCSC 2026-12 beoordeelt alleen de hybride groepen met ML-KEM als Goed. Dit telt het zwaarst voor gegevens die jaren geheim moeten blijven.",
+  "The server accepts data in the first message of a resumed TLS 1.3 connection. An attacker can send that message again. NCSC 2026-12 (Table 14) rates this Insufficient unless the application is built for it, which cannot be seen from outside.": "De server accepteert gegevens in het eerste bericht van een hervatte TLS 1.3-verbinding. Een aanvaller kan dat bericht opnieuw versturen. NCSC 2026-12 (tabel 14) beoordeelt dit als Onvoldoende, tenzij de applicatie erop is gebouwd. Dat is van buitenaf niet te zien.",
+  "In TLS 1.2 the server does not confirm the renegotiation_info extension (RFC 5746). Without it, renegotiation is Insufficient in NCSC 2026-12 (Table 17). Whether the server allows renegotiation at all was not tested.": "In TLS 1.2 bevestigt de server de extensie renegotiation_info (RFC 5746) niet. Zonder die extensie is heronderhandeling Onvoldoende in NCSC 2026-12 (tabel 17). Of de server heronderhandeling toestaat, is niet getest.",
+  "In TLS 1.2 the server does not support extended_master_secret (RFC 7627), which ties the keys to the connection they were made for. NCSC 2026-12 (Table 18) rates this Insufficient.": "In TLS 1.2 ondersteunt de server extended_master_secret (RFC 7627) niet. Die extensie koppelt de sleutels aan de verbinding waarvoor ze zijn gemaakt. NCSC 2026-12 (tabel 18) beoordeelt dit als Onvoldoende.",
+  "Prefer AES-GCM / ChaCha20-Poly1305 and ECDHE. Remove or schedule removal of CBC-SHA256/SHA384 suites. Until then keep `ssl_prefer_server_ciphers on` with AEAD first; with only AEAD suites left, NCSC 2026-12 (section 3.7.1) advises to let the client choose.": "Gebruik bij voorkeur AES-GCM / ChaCha20-Poly1305 en ECDHE. Verwijder de CBC-SHA256/SHA384-suites of plan dat in. Houd tot die tijd `ssl_prefer_server_ciphers on` aan met AEAD vooraan; zijn er alleen AEAD-suites over, dan raadt NCSC 2026-12 (paragraaf 3.7.1) aan de client te laten kiezen.",
+  "TLS 1.3 not offered": "TLS 1.3 niet aangeboden",
+  "NCSC 2026-12 (Table 1) rates a server that offers TLS 1.2 without TLS 1.3 as To be phased out. Post-quantum key exchange exists only in TLS 1.3.": "NCSC 2026-12 (tabel 1) beoordeelt een server met TLS 1.2 maar zonder TLS 1.3 als Uit te faseren. Post-quantum sleuteluitwisseling bestaat alleen in TLS 1.3.",
+  "TLS 1.3 is not offered. Post-quantum key exchange exists only in TLS 1.3.": "TLS 1.3 wordt niet aangeboden. Post-quantum sleuteluitwisseling bestaat alleen in TLS 1.3.",
+  "Dutch NCSC TLS guidelines 2026-12": "Nederlandse NCSC-richtlijnen voor TLS 2026-12",
+  "Encrypt-then-MAC (TLS 1.2):": "Encrypt-then-MAC (TLS 1.2):",
+  "Truncated HMAC (TLS 1.2):": "Truncated HMAC (TLS 1.2):",
+  "Heartbeat (TLS 1.2):": "Heartbeat (TLS 1.2):",
+  "Not needed": "Niet nodig",
+  "No CBC cipher suites.": "Geen CBC-suites.",
+  "CBC cipher suites without Encrypt-then-MAC": "CBC-suites zonder Encrypt-then-MAC",
+  "The server accepts CBC cipher suites in TLS 1.2 and does not support encrypt_then_mac (RFC 7366), which takes away the known attacks on them. NCSC 2026-12 (Table 11) rates this Insufficient.": "De server accepteert CBC-suites in TLS 1.2 en ondersteunt encrypt_then_mac (RFC 7366) niet. Die extensie neemt de bekende aanvallen erop weg. NCSC 2026-12 (tabel 11) beoordeelt dit als Onvoldoende.",
+  "Remove the CBC cipher suites: without them this setting does not matter.": "Verwijder de CBC-suites: zonder die suites doet deze instelling er niet toe.",
+  "Truncated HMAC is on": "Truncated HMAC staat aan",
+  "In TLS 1.2 the server accepts a shortened integrity check (truncated_hmac). NCSC 2026-12 (Table 12) rates this Insufficient.": "In TLS 1.2 accepteert de server een ingekorte integriteitscontrole (truncated_hmac). NCSC 2026-12 (tabel 12) beoordeelt dit als Onvoldoende.",
+  "Switch truncated_hmac off, or remove the CBC cipher suites it is used with.": "Zet truncated_hmac uit of verwijder de CBC-suites waarbij het wordt gebruikt.",
+  "Heartbeat is on": "Heartbeat staat aan",
+  "In TLS 1.2 the server offers the heartbeat extension. Errors in it caused serious leaks such as Heartbleed. NCSC 2026-12 (Table 19) rates this Insufficient. Whether this server is vulnerable was not tested.": "In TLS 1.2 biedt de server de heartbeat-extensie aan. Fouten daarin veroorzaakten ernstige lekken zoals Heartbleed. NCSC 2026-12 (tabel 19) beoordeelt dit als Onvoldoende. Of deze server kwetsbaar is, is niet getest.",
+  "Update the TLS library, or build it without heartbeat.": "Werk de TLS-bibliotheek bij of bouw haar zonder heartbeat.",
+  "Elliptic curve outside the guidelines accepted": "Elliptische curve buiten de richtlijn geaccepteerd",
+  "In TLS 1.2 the server exchanges keys over a curve that is not listed, such as secp224r1. NCSC 2026-12 (Table 8) rates this Insufficient.": "In TLS 1.2 wisselt de server sleutels uit via een curve die niet op de lijst staat, zoals secp224r1. NCSC 2026-12 (tabel 8) beoordeelt dit als Onvoldoende."
+ },
+ "patterns": [
+  [
+   "Server\\ accepts\\ insufficient\\ signature\\ hash\\(es\\)\\ for\\ TLS\\ 1\\.2\\ key\\ exchange:\\ (.+?)\\.\\ NCSC\\ §3\\.6\\ /\\ RFC\\ 9155\\ rate\\ SHA\\-1\\ \\(and\\ MD5\\)\\ as\\ Insufficient;\\ allow\\ only\\ SHA\\-256/384/512\\ \\(SignatureAlgorithms\\)\\.",
+   "De server accepteert onvoldoende handtekening-hash(es) voor de sleuteluitwisseling in TLS 1.2: $1. NCSC §3.6 / RFC 9155 beoordelen SHA-1 (en MD5) als Onvoldoende; sta alleen SHA-256/384/512 toe (SignatureAlgorithms)."
+  ],
+  [
+   "(.+?)\\ is\\ insufficient\\ \\(NCSC\\ 2026\\-12\\)",
+   "$1 is onvoldoende (NCSC 2026-12)"
+  ],
+  [
+   "Server\\ accepts\\ insufficient\\ signature\\ hash\\(es\\)\\ for\\ TLS\\ 1\\.2\\ key\\ exchange:\\ (.+?)\\.\\ NCSC\\ §3\\.6\\ /\\ RFC\\ 9155\\ rate\\ SHA\\-1\\ \\(and\\ MD5\\)\\ as\\ Insufficient;\\ allow\\ only\\ SHA\\-256/384/512\\ \\(SignatureAlgorithms\\)\\.\\ Addresses:\\ (.+?)\\.",
+   "De server accepteert onvoldoende handtekening-hash(es) voor de sleuteluitwisseling in TLS 1.2: $1. NCSC §3.6 / RFC 9155 beoordelen SHA-1 (en MD5) als Onvoldoende; sta alleen SHA-256/384/512 toe (SignatureAlgorithms). Adressen: $2."
+  ],
+  [
+   "In\\ TLS\\ 1\\.3\\ the\\ server\\ accepts\\ (.+?)\\.\\ NCSC\\ 2026\\-12\\ \\(Table\\ 9\\)\\ rates\\ this\\ Insufficient\\.\\ Many\\ servers\\ offer\\ it\\ because\\ their\\ TLS\\ library\\ does\\ so\\ by\\ default\\.",
+   "In TLS 1.3 accepteert de server $1. NCSC 2026-12 (tabel 9) beoordeelt dit als Onvoldoende. Veel servers bieden dit aan omdat hun TLS-bibliotheek dat standaard doet."
+  ],
+  [
+   "In\\ TLS\\ 1\\.3\\ the\\ server\\ accepts\\ (.+?)\\.\\ NCSC\\ 2026\\-12\\ \\(Table\\ 9\\)\\ rates\\ this\\ To\\ be\\ phased\\ out\\.\\ Many\\ servers\\ offer\\ it\\ because\\ their\\ TLS\\ library\\ does\\ so\\ by\\ default\\.",
+   "In TLS 1.3 accepteert de server $1. NCSC 2026-12 (tabel 9) beoordeelt dit als Uit te faseren. Veel servers bieden dit aan omdat hun TLS-bibliotheek dat standaard doet."
+  ],
+  [
+   "Strength\\ is\\ DomainLens's\\ own\\ rating\\.\\ NCSC\\ level\\ follows\\ the\\ (.+?),\\ which\\ are\\ stricter:\\ they\\ also\\ rate\\ static\\ RSA\\ key\\ exchange\\ and\\ SHA\\-1\\ as\\ insufficient\\.\\ The\\ advice\\ follows\\ the\\ NCSC\\ level\\.",
+   "Sterkte is de eigen beoordeling van DomainLens. Het NCSC-niveau volgt de $1, die strenger zijn: die beoordelen ook statische RSA-sleuteluitwisseling en SHA-1 als onvoldoende. Het advies volgt het NCSC-niveau."
+  ]
+ ]
+}

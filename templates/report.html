@@ -420,7 +420,7 @@
 
         {% set ncsc = results.ncsc_tls or {} %}
         {% if ncsc.success %}
-        <h3>NCSC TLS Guidelines 2025-05</h3>
+        <h3>{{ ncsc.guideline or 'NCSC TLS' }}</h3>
         <p>
             <strong>Overall:</strong>
             <span class="{{ 'ok' if ncsc.pass else 'bad' }}">{{ ncsc.overall_label or ncsc.overall_level }}</span>
