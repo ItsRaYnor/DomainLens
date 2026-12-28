@@ -405,6 +405,26 @@ class SamlLegacyTests(unittest.TestCase):
         with self.assertRaises(Exception):
             self.saml.parse_saml_response(base64.b64encode(tampered).decode(), cfg)
 
+        # Signed correctly, by somebody else, whose certificate comes along.
+        other_cert, other_key = _make_idp_keypair()
+        foreign = XMLSigner(signature_algorithm="rsa-sha256", digest_algorithm="sha256").sign(
+            etree.fromstring(unsigned.replace("sam.user@contoso.com", "attacker@evil.com").encode()),
+            key=other_key.encode(), cert=other_cert.encode())
+        with self.assertRaises(self.saml.SamlValidationError):
+            self.saml.parse_saml_response(base64.b64encode(etree.tostring(foreign)).decode(), cfg)
+
+        # The real signature, wrapped in a message that names another user: the
+        # identity comes from the signed part, wherever that stands.
+        for number, first in ((3, True), (4, False)):
+            genuine = XMLSigner(signature_algorithm="rsa-sha256", digest_algorithm="sha256").sign(
+                etree.fromstring(unsigned.replace("_a1", f"_a{number}").encode()),
+                key=key_pem.encode(), cert=cert_pem.encode())
+            forged = etree.fromstring(
+                unsigned.replace("sam.user@contoso.com", "attacker@evil.com").replace("_r1", "_r2").replace("_a1", "_a2").encode())
+            forged.insert(0 if first else len(forged), genuine)
+            wrapped = self.saml.parse_saml_response(base64.b64encode(etree.tostring(forged)).decode(), cfg)
+            self.assertEqual("sam.user@contoso.com", wrapped["email"])
+
 
 class LocalBackupOutageTests(unittest.TestCase):
     """Local accounts remain usable when OAuth/Entra path fails."""
